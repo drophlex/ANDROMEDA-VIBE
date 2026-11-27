@@ -1,0 +1,68 @@
+# ANDROMEDA · VIBE FM: build the Vibe with the VIBE FM SDK, check it (vibe-check, a scripted run with screenshots),
+# keep the build as an artifact – and on a tag v*, publish a GitHub release with the .wasm (what The Firmware Hub reads).
+name: vibe
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  SDK_REF: 4203245   # the VIBE FM SDK (Apache-2.0) this Vibe is built and checked with
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Zig 0.13.0 (its clang compiles C and C++ to WebAssembly)
+        run: |
+          pip install ziglang==0.13.0
+          mkdir -p "$HOME/bin"; printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$HOME/bin/zig"; chmod +x "$HOME/bin/zig"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: The VIBE FM SDK
+        run: git clone https://github.com/Vibe-FM-SDK/vibe-fm-sdk.git sdk && git -C sdk checkout "$SDK_REF"
+      - name: Build
+        run: SDK="$PWD/sdk" sh build.sh
+      - name: vibe-check
+        run: node sdk/tools/vibe-check.mjs build/andromeda.wasm | tee build/vibe-check.txt; grep -q '^PASSED' build/vibe-check.txt
+      - name: A scripted run (audio, MIDI out, screenshots)
+        run: mkdir -p build/run && node sdk/tools/wasmtest.mjs build/andromeda.wasm tests/run.json build/run | tee build/run/result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: andromeda-vibe
+          path: |
+            build/andromeda.wasm
+            build/andromeda.zip
+            build/vibe-check.txt
+            build/run/*.png
+            build/run/result.json
+      - name: Is this version released yet? (firmware.json "version" -> tag v<version>)
+        id: ver
+        if: github.event_name == 'push'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(node -p "require('./andromeda/firmware.json').version")
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "new=0" >> "$GITHUB_OUTPUT"; else echo "new=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Release (a new version on main, or a tag v*)
+        if: (github.ref == 'refs/heads/main' && steps.ver.outputs.new == '1') || startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ANDROMEDA ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || steps.ver.outputs.tag }} · Vibe for VIBE FM
+          make_latest: true
+          body_path: RELEASE_NOTES.md
+          files: |
+            build/andromeda.wasm
+            build/andromeda.zip
+            docs/images/screen.png
+            docs/images/stage.png
+            docs/video/ANDROMEDA-VIBE-demo.mp4
+            manual/*.pdf
