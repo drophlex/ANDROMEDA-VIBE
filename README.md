@@ -30,14 +30,14 @@ It runs in your DAW through VIBE FM VST, in the browser (the Playground) and on 
 
 | VIBE feature | in ANDROMEDA |
 |---|---|
-| **480 × 320 screen** | six pages (PLAY · SOUND · TAPE · FX · MIX · SEQ); the Space Tape drawn moving – reels at the tape's speed, heads lit by their echoes; the sky, a slowly turning rose drawn from the chord and the music's level |
+| **480 × 320 screen** | six pages (PLAY · SOUND · TAPE · FX · MIX · SEQ) in the original ANDROMEDA look; the VISION – sand on a Chladni plate that gathers on the nodal lines of each chord (cymatics), a harmonograph, an attractor – drawn from the music; the Space Tape as on the FM-1 |
 | **16 pads** | scenes A–H and eight live moves (freeze, tape stop, spin, fill, NOVA, eclipse, spring kick, FX) – or the 16 steps on SEQ, or the mutes on MIX |
 | **4 knobs + A / B / DATA** | the page's values · A the part, B its sound, DATA the scene – as on every Vibe |
 | **Audio inputs (IN 1 / IN 2)** | the INPUT part: your guitar, voice or synth through its own filter, the Space Tape and the Cosmos hall (the sidechain in the plug-in) |
 | **MIDI out** | every note of every part, sample-exact – a channel a part (drums 10, bass 1, pad 2, voice 3, bells 4, lead 5) or all on channel 1 – and MIDI clock |
 | **CV / Gate** | 1 V/oct and gate from the part you choose |
 | **The DAW's song position** | the DAW's tempo; PLAY / STOP stay ANDROMEDA's own, as in XO, and line up with the DAW when both play |
-| **The stage** | the sky, the tape, the XY pad of the live FX, the scenes and the 13 moods – click anything |
+| **The stage** | the web version's face: the Chladni figure on its paper, PICK A MOOD, ALIGN SCENE / SONG, the scenes, DRIFT · HAZE · BLOOM · GRAVITY, the nebula pad and the live moves – click anything |
 | **The Editor** | 76 automatable parameters on 12 cards, the mixer (SDK 11), the envelope as a curve, ALIGN / SONG / FREEZE / SPIN buttons |
 | **Extra memory** | 8 scenes × 8 parts × 32 steps, a 32-entry song, 53 presets, the tape's 5 s of loop |
 

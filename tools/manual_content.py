@@ -11,7 +11,7 @@ def build(T, shot, table):
     P = []
     P.append(('cover', f'''
 <div><h1>ANDROMEDA</h1><div class="tag">{T('an ambient instrument for VIBE FM', 'un instrumento ambient para VIBE FM')}</div>
-<div class="ed">{T('Vibe edition · manual', 'edición Vibe · manual')} · v1.0</div></div>
+<div class="ed">{T('Vibe edition · manual', 'edición Vibe · manual')} · v1.1</div></div>
 {shot('stage')}
 <div class="credit"><b>DARK FUNK DURCAL DESIGN · {T('CREATED AT', 'CREADO EN')} POLARIS SOUND LAB</b><br>Mérida, Yucatán, México<br>
 Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
@@ -36,7 +36,7 @@ Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
 <li>{T('Play the keys: the selected part (A) plays along, in key.', 'Toca las teclas: la parte elegida (A) suena encima, en tono.')}</li>
 <li>{T('Pads 9-16: FREEZE, tape STOP, SPIN, FILL, NOVA, ECLIPSE, spring KICK, FX.', 'Pads 9-16: FREEZE, STOP de cinta, SPIN, FILL, NOVA, ECLIPSE, KICK de resorte, FX.')}</li>
 </ul>
-{shot('play_running', T('The PLAY page: the mood, the chord, the bar, the scenes A–H and the sky drawn from the music.', 'La página PLAY: el mood, el acorde, el compás, las escenas A–H y el cielo dibujado por la música.'))}
+{shot('play_running', T('The PLAY page: the figure – sand on a Chladni plate gathering on the chord’s nodal lines (a harmonograph or an attractor in other scenes) – the mood, the chord, the scenes A–H.', 'La página PLAY: la figura – arena en una placa de Chladni que se junta en las líneas nodales del acorde (un armonógrafo o un atractor en otras escenas) – el mood, el acorde, las escenas A–H.'))}
 '''))
     P.append(('', f'''
 <h2><span class="n">2</span>{T('The controls', 'Los controles')}</h2>
@@ -60,7 +60,7 @@ Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
 '''))
     P.append(('', f'''
 <h2><span class="n">3</span>SPACE TAPE</h2>
-<p class="lead">{T('A three-head tape echo with a spring, drawn moving: the reels turn with the tape speed, the heads light with their echoes.', 'Un eco de cinta de tres cabezas con resorte, dibujado en movimiento: los carretes giran con la velocidad, las cabezas se encienden con sus ecos.')}</p>
+<p class="lead">{T('A three-head tape echo with a spring, drawn as on the FM-1: the loop of tape runs with its speed, the heads and the spring light with their echoes.', 'Un eco de cinta de tres cabezas con resorte, dibujado como en el FM-1: el loop de cinta corre con su velocidad, las cabezas y el resorte se encienden con sus ecos.')}</p>
 {shot('tape', '', half=True)}{shot('tape_freeze', '', half=True)}
 <div class="cap">{T('The Space Tape running, and frozen.', 'La Space Tape corriendo, y congelada.')}</div>
 {table([T('Knob / key', 'Perilla / tecla'), T('What it does', 'Qué hace')], [
