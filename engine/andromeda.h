@@ -1,6 +1,6 @@
 // ANDROMEDA engine · andromeda.h — the instrument: transport, harmony, voices, mix, MUSE, live play, state
 // One engine for the web (WebAssembly), the VST3/AU plugin and the FM-1 firmware.
-// an ambient instrument · Dark Funk Durcal design · Polaris Sound Lab · Mérida, Yucatán, México
+// an ambient instrument · Dark Funk Durcal design · Polaris Sound Lab · Yucatán, México
 #pragma once
 #include "project.h"
 

@@ -47,7 +47,7 @@ def render(lang):
     pages = C['build'](T, shot, table)
     out = []
     for i, (cls, body) in enumerate(pages):
-        foot = '' if cls == 'cover' else f'<div class="foot"><span>{NAME} · {T("a Vibe for VIBE FM", "un Vibe para VIBE FM")} · Dark Funk Durcal design · Polaris Sound Lab, Mérida</span><span>{i + 1}</span></div>'
+        foot = '' if cls == 'cover' else f'<div class="foot"><span>{NAME} · {T("a Vibe for VIBE FM", "un Vibe para VIBE FM")} · Dark Funk Durcal design · Polaris Sound Lab, Yucatán</span><span>{i + 1}</span></div>'
         out.append(f'<section class="page {cls}">{body}{foot}</section>')
     return ''.join(out)
 os.makedirs(os.path.join(ROOT, 'manual'), exist_ok=True)

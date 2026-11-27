@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * ANDROMEDA – an ambient instrument, as a native Vibe for VIBE FM (VIBE FM SDK 28).
- * DARK FUNK DURCAL DESIGN · CREATED AT POLARIS SOUND LAB · MÉRIDA, YUCATÁN, MÉXICO
+ * DARK FUNK DURCAL DESIGN · CREATED AT POLARIS SOUND LAB · YUCATÁN, MÉXICO
  * Instagram @polaris.sound.lab · YouTube PolarisSoundLab · donate: PayPal drophlex@gmail.com
  *
  * The engine of the web version, the plug-in and the FM-1 (engine/, unchanged but for a MIDI-out tap): eight parts (drums,
@@ -24,7 +24,7 @@ int strcmp(const char *a, const char *b);
 
 VIBE_PARALLEL_AUDIO
 
-#define VERSION "1.1"
+#define VERSION "1.1.1"
 /* the original ANDROMEDA palette (the web version, the plug-in, the FM-1): night ink, umber panels, starlight, amber */
 #define C_BG     0x0D0B0A
 #define C_NIGHT  0x141110
@@ -351,7 +351,7 @@ static const vibe_card CARDS[] = {
   { "VOICE", 6, "the selected part's sound" }, { "LIVE FX", 6, "16 filters and effects that enter on the beat" },
   { "INPUT", 6, "IN 1 / IN 2 through its filter, the tape and the hall" }, { "MIXER", 12, 0 },
   { "LEVELS", 4, 0 }, { "ECHO SENDS", 4, 0 }, { "COSMOS SENDS", 4, 0 },
-  { "OUT", 12, "DARK FUNK DURCAL DESIGN - POLARIS SOUND LAB, MERIDA - donate: PayPal drophlex@gmail.com" },
+  { "OUT", 12, "DARK FUNK DURCAL DESIGN - POLARIS SOUND LAB, YUCATAN - donate: PayPal drophlex@gmail.com" },
 };
 void vibe_on_init(float sample_rate)
 {
@@ -982,7 +982,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
     int lit = k == 0 ? t[37] > 0.5f : k == 5 ? t[38] > 0.5f : k == 6 ? rep[P_AUTO] > 0.5f : 0;
     vg_round(bx, by, 98, 30, 8, lit ? C_GOLD : C_BTN); if (!lit) vg_frame(bx, by, 98, 30, 1, C_LINE2);
     vg_text(LIVEB[k], bx + 49, by + 7, VG_BOLD, lit ? C_BG : C_TXT, VG_CENTER); }
-  vg_text("Dark Funk Durcal design  \xC2\xB7  Polaris Sound Lab, Merida  \xC2\xB7  Instagram @polaris.sound.lab  \xC2\xB7  DONATE: PayPal drophlex@gmail.com", 480, 522, VG_SMALL, C_DIM, VG_CENTER);
+  vg_text("Dark Funk Durcal design  \xC2\xB7  Polaris Sound Lab, Yucatan  \xC2\xB7  Instagram @polaris.sound.lab  \xC2\xB7  DONATE: PayPal drophlex@gmail.com", 480, 522, VG_SMALL, C_DIM, VG_CENTER);
 }
 static void stage_event(const vibe_event *e)
 {
