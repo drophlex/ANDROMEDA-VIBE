@@ -13,7 +13,7 @@ def build(T, shot, table):
 <div><h1>ANDROMEDA</h1><div class="tag">{T('an ambient instrument for VIBE FM', 'un instrumento ambient para VIBE FM')}</div>
 <div class="ed">{T('Vibe edition · manual', 'edición Vibe · manual')} · v1.1</div></div>
 {shot('stage')}
-<div class="credit"><b>DARK FUNK DURCAL DESIGN · {T('CREATED AT', 'CREADO EN')} POLARIS SOUND LAB</b><br>Mérida, Yucatán, México<br>
+<div class="credit"><b>DARK FUNK DURCAL DESIGN · {T('CREATED AT', 'CREADO EN')} POLARIS SOUND LAB</b><br>Yucatán, México<br>
 Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
 {T('Free and open source (AGPL-3.0). If it makes your music better, a donation keeps the lab running.', 'Gratis y de código abierto (AGPL-3.0). Si mejora tu música, un donativo mantiene vivo el laboratorio.')}<br><br>
 <a class="donate" href="{DON}">♥ {T('DONATE', 'DONAR')} · PayPal drophlex@gmail.com</a></div>'''))

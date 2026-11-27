@@ -1,6 +1,6 @@
 // ANDROMEDA · VIBE FM: the engine of the web version, the plug-in and the FM-1 (engine/, the same code with a MIDI-out tap)
 // behind a small C API for the Vibe (main.c). Built freestanding (no libc, no heap, no exceptions); memset / memcpy come
-// from the VIBE FM SDK. an ambient instrument · Dark Funk Durcal design · Polaris Sound Lab · Mérida · AGPL-3.0-or-later
+// from the VIBE FM SDK. an ambient instrument · Dark Funk Durcal design · Polaris Sound Lab · Yucatán · AGPL-3.0-or-later
 #include "../engine/api.h"
 #include "andro_engine.h"
 

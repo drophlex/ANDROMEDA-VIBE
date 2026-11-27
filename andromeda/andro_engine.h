@@ -1,5 +1,5 @@
 /* ANDROMEDA · VIBE FM: the C side of the engine (andro_engine.cpp wraps engine/andromeda.h). AGPL-3.0-or-later
- * an ambient instrument · Dark Funk Durcal design · Polaris Sound Lab · Mérida, Yucatán, México */
+ * an ambient instrument · Dark Funk Durcal design · Polaris Sound Lab · Yucatán, México */
 #pragma once
 #include <stdint.h>
 #ifdef __cplusplus

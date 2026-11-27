@@ -1,6 +1,6 @@
 <h1 align="center">A N D R O M E D A · Vibe</h1>
 <p align="center"><i>an ambient instrument, a native Vibe for VIBE FM · un instrumento ambient, Vibe nativo para VIBE FM</i><br>
-DARK FUNK DURCAL DESIGN · CREATED AT <b>POLARIS SOUND LAB</b> · MÉRIDA, YUCATÁN, MÉXICO<br>
+DARK FUNK DURCAL DESIGN · CREATED AT <b>POLARIS SOUND LAB</b> · YUCATÁN, MÉXICO<br>
 <a href="https://www.instagram.com/polaris.sound.lab/">Instagram @polaris.sound.lab</a> · <a href="https://www.youtube.com/PolarisSoundLab">YouTube PolarisSoundLab</a></p>
 
 <p align="center">
@@ -87,4 +87,4 @@ Built with the VIBE FM SDK (Apache-2.0, © Sven Trogus). All sound is synthesize
 
 El manual completo en español está en [`manual/`](manual/). El programa está en inglés.
 
-**DARK FUNK DURCAL DESIGN · CREADO EN POLARIS SOUND LAB · MÉRIDA, YUCATÁN, MÉXICO** — Gratis y de código abierto (AGPL-3.0). [Dona con PayPal](https://www.paypal.com/donate/?business=drophlex%40gmail.com&currency_code=USD).
+**DARK FUNK DURCAL DESIGN · CREADO EN POLARIS SOUND LAB · YUCATÁN, MÉXICO** — Gratis y de código abierto (AGPL-3.0). [Dona con PayPal](https://www.paypal.com/donate/?business=drophlex%40gmail.com&currency_code=USD).
