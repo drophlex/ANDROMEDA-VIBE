@@ -1,4 +1,6 @@
-**ANDROMEDA as a native Vibe for VIBE FM.** An ambient instrument: 13 moods write a whole piece in key, the MUSE keeps it growing, the Space Tape turns on the screen.
+**ANDROMEDA 1.1 · a native Vibe for VIBE FM.** New in 1.1: the original ANDROMEDA look (night ink, umber, amber), the VISION on the screen and the stage – Chladni cymatics, harmonograph, attractor – and the Space Tape as on the FM-1.
+
+ An ambient instrument: 13 moods write a whole piece in key, the MUSE keeps it growing, the Space Tape turns on the screen.
 
 - `andromeda.zip`: drop it onto the VIBE FM VST window.
 - `andromeda.wasm`: drop it onto the device in the VIBE FM Playground.
