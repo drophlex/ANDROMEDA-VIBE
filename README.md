@@ -48,7 +48,7 @@ It runs in your DAW through VIBE FM VST, in the browser (the Playground) and on 
 | **KEYS** | the selected part, in key (KEYS: RAW / SNAP / SHIFT – a note outside the scale moves the music to a scale that has it) |
 | **PADS 1–8** | scenes A–H on the next bar (SHIFT: copy this scene there) |
 | **PADS 9–16** | FREEZE · tape STOP · SPIN · FILL · NOVA · ECLIPSE · KICK · FX |
-| **A / B / DATA** | the part / its sound / the scene · SHIFT + A: the mood · SHIFT + B: tempo |
+| **A / B / DATA** | the part / its sound / the scene · SHIFT + A: the mood · SHIFT + B: tempo · **SEQ page:** A the step, B its note, SHIFT + A the part, ENTER the step on / off – the whole sequencer works without pads |
 | **Encoders 1–4** | the four values shown (SHIFT: the second row) |
 | **F1–F6** | the page's actions, shown on the screen |
 | **K1–K6, ◀ ▶** | PLAY · SOUND · TAPE · FX · MIX · SEQ |

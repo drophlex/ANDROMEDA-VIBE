@@ -11,7 +11,7 @@ def build(T, shot, table):
     P = []
     P.append(('cover', f'''
 <div><h1>ANDROMEDA</h1><div class="tag">{T('an ambient instrument for VIBE FM', 'un instrumento ambient para VIBE FM')}</div>
-<div class="ed">{T('Vibe edition · manual', 'edición Vibe · manual')} · v1.1</div></div>
+<div class="ed">{T('Vibe edition · manual', 'edición Vibe · manual')} · v1.1.2</div></div>
 {shot('stage')}
 <div class="credit"><b>DARK FUNK DURCAL DESIGN · {T('CREATED AT', 'CREADO EN')} POLARIS SOUND LAB</b><br>Yucatán, México<br>
 Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
@@ -45,7 +45,7 @@ Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
  [T('Keys', 'Teclas'), T('play the selected part, in key (KEYS: RAW / SNAP / SHIFT)', 'tocan la parte elegida, en tono (KEYS: RAW / SNAP / SHIFT)')],
  ['Pads 1–8', T('scenes A–H, switched on the bar · SHIFT + pad: copy this scene there', 'escenas A–H, cambian en el compás · SHIFT + pad: copia esta escena ahí')],
  ['Pads 9–16', T('FREEZE · tape STOP (held) · SPIN · FILL · NOVA · ECLIPSE (held) · spring KICK · FX on', 'FREEZE · STOP de cinta (sostenido) · SPIN · FILL · NOVA · ECLIPSE (sostenido) · KICK · FX')],
- ['A', T('the part: DRUMS, BASS, PAD, VOICE, BELLS, LEAD, TEXTURE, INPUT · SHIFT + A: the mood', 'la parte · SHIFT + A: el mood')],
+ ['A', T('the part: DRUMS, BASS, PAD, VOICE, BELLS, LEAD, TEXTURE, INPUT · SHIFT + A: the mood · SEQ: A the step, B its note, SHIFT + A the part, ENTER on / off – no pads needed', 'la parte · SHIFT + A: el mood · SEQ: A el paso, B su nota, SHIFT + A la parte, ENTER on / off – sin necesidad de pads')],
  ['B', T('its sound: 53 presets, 7 drum kits, 7 textures · SHIFT + B: tempo', 'su sonido: 53 presets, 7 kits, 7 texturas · SHIFT + B: tempo')],
  ['DATA', T('the scene (queued for the next bar) · ENTER: ALIGN a new scene', 'la escena (en el siguiente compás) · ENTER: ALIGN una escena nueva')],
  [T('Encoders 1–4', 'Perillas 1–4'), T('the four values on the screen · SHIFT: the second row', 'los cuatro valores en pantalla · SHIFT: la segunda fila')],
