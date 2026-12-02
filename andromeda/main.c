@@ -435,7 +435,8 @@ void vibe_on_event(const vibe_event *e)
   case VIBE_EV_ENCODER:
     if (e->id <= VE_4) knob(e->id, e->value);
     else if (e->id == VE_A) {
-      if (page == PG_SEQ) { int t[6]; static float aa; aa += e->value; int dd = (int)aa; aa -= (float)dd; if (dd) { andro_track_full(andro_cur_scene(), tr, t); sel = (sel + dd + t[0] * 8) % t[0]; seq_view = sel / 16; } }
+      if (page == PG_SEQ && shift) { static float as; as += e->value; int dd = (int)as; as -= (float)dd; if (dd) { stepv(P_TRACK, dd); sel = 0; seq_view = 0; } }
+      else if (page == PG_SEQ) { int t[6]; static float aa; aa += e->value; int dd = (int)aa; aa -= (float)dd; if (dd) { andro_track_full(andro_cur_scene(), tr, t); sel = (sel + dd + t[0] * 8) % t[0]; seq_view = sel / 16; } }
       else { static float aa; aa += e->value; int dd = (int)aa; aa -= (float)dd; if (dd) { if (shift) mood_step(dd); else stepv(P_TRACK, dd); } }
     }
     else if (e->id == VE_B) {
@@ -867,7 +868,7 @@ static const char *const HELP_ROWS[] = {
   "A / B", "part / its sound", "SHIFT + A", "the mood", "DATA", "the scene", "ENTER", "ALIGN new scene",
   "ENC 1-4", "values shown", "SHIFT+ENC", "second row", "F1-F6", "page actions",
   "K1-K6", "the six pages", "PLAY/STOP", "own (DAW tempo)", "REC", "keys write steps",
-  "SHIFT + B", "tempo", "SEQ: A / B", "step / note", "MENU", "credits, donate", "RETURN", "PLAY page" };
+  "SHIFT + B", "tempo", "SEQ: A / B", "step / note", "MENU", "credits, donate", "RETURN", "PLAY page", "SEQ: SHIFT+A", "the part", "SEQ: ENTER", "step on / off" };
 static void draw_about(uint16_t *fb)
 {
   vg_clear(C_BG);
