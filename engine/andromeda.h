@@ -55,7 +55,7 @@ struct Engine {
     for (auto& t : T) { t.vol.time(0.05f, sr); t.pan.time(0.05f, sr); t.e.time(0.05f, sr); t.r.time(0.05f, sr); t.mute.time(0.6f, sr); t.mute.snap(1); for (auto& f : t.fq) f.time(0.2f, sr); t.ens.sr = sr; t.dlp.setLP(12000, sr); for (auto& v : t.v) { v.amp.setSR(sr); } }
     tex.sr = sr; st.init(sr); cos.init(sr); fx.init(sr); mst.init(sr); inGate.time(0.004f, sr); inGate.snap(1); lowF.setLP(150, sr); highF.setLP(4000, sr);
     for (auto& x : lastLive) x = -1;
-    mst.vol.snap(params[P_MASTER]); newProject(); align(PJ.mood, 0, true);
+    mst.vol.snap(params[P_MASTER] * 1.25f); newProject(); align(PJ.mood, 0, true);
   }
   void newProject() {
     PJ = Project(); const PresetBank& B = presets(); const char* def[8] = {nullptr, "Deep Field", "Polar Dawn", "Breath of Io", "Glass Bell", "Lonely Probe", nullptr, nullptr};

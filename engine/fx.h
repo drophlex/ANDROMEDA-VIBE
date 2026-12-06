@@ -162,7 +162,8 @@ struct FxRack {
 struct Master {
   float sr = 48000; Smooth haze, grav, vol, stop; SVF lp[2], hp[2], hz[2]; float env = 0, gr = 1; DCBlock dc[2]; float crush[2] = {0, 0}; int cc = 0;
   static constexpr int SN = 1 << 17; float sb[2][SN]; int sw = 0; double srd = 0; float spd = 1, spdT = 1;
-  void init(float r) { sr = r; haze.time(0.08f, sr); grav.time(0.06f, sr); vol.time(0.05f, sr); for (int c = 0; c < 2; c++) for (int i = 0; i < SN; i++) sb[c][i] = 0; }
+  void init(float r) { sr = r; haze.time(0.08f, sr); grav.time(0.06f, sr); vol.time(0.05f, sr); for (int c = 0; c < 2; c++) for (int i = 0; i < SN; i++) sb[c][i] = 0;
+    for (int i = 0; i < LA_N; i++) laL[i] = laR[i] = 0; laW = laHold = 0; laPk = laStep = 0; limG = 1; lvEnv = 0; lvG = 1; env = 0; gr = 1; }
   void tapeStop(bool on) { spdT = on ? 0.f : 1.f; }
   inline void process(float& L, float& R) {
     float h = haze.tick(), g = grav.tick(), v = vol.tick();
@@ -176,7 +177,10 @@ struct Master {
     bool sv = (cc & 7) == 0;
     for (int c = 0; c < 2; c++) {
       float s = x[c];
-      if (h > 0.003f) { if (sv) hz[c].set(20000.f * powf_(0.18f, h), 0.5f, sr); s = hz[c].lp(s); s = softclip(s * (1.f + h * 1.6f), 0.92f) / (1.f + h * 1.1f);
+      if (h > 0.003f) { if (sv) hz[c].set(20000.f * powf_(0.18f, h), 0.5f, sr); s = hz[c].lp(s);
+        // Dec 2026: the haze's warmth is blended in from 15 % up (full at 65 %). Its tanh used to bend the whole mix even
+        // at the factory 8 % (up to 13 % distortion on dense moods); low settings now only darken, high ones still glow.
+        { const float a = s * (1.f + h * 1.6f), wet = clampf((h - 0.15f) * 2.f, 0.f, 1.f); s = (a + (softclip(a, 0.92f) - a) * wet) / (1.f + h * 1.1f); }
         float crush = maxf(0.f, (h - 0.5f) * 2.f); if (crush > 0) { int down = 1 + (int)(crush * 5); if (cc % down == 0) { float q = exp2f_(13.f - crush * 7.f); crush_hold(c, floorf_(s * q + .5f) / q); } s = s + (this->crush[c] - s) * crush * 0.8f; } }
       if (g < 0.47f) { if (sv) lp[c].set(20000.f * powf_(140.f / 20000.f, (0.47f - g) / 0.47f), 0.75f, sr); s = lp[c].lp(s); }
       if (g > 0.53f) { if (sv) hp[c].set(10.f * powf_(250.f, (g - 0.53f) / 0.47f), 0.75f, sr); s = hp[c].hp(s); }
@@ -186,7 +190,38 @@ struct Master {
     // glue: gentle 2:1 above -18 dB, slow, musical
     float lvl = maxf(absf(x[0]), absf(x[1])); env += (lvl - env) * (lvl > env ? 0.002f : 0.00008f);
     float over = env > 0.126f ? env / 0.126f : 1.f; float target = over > 1.f ? 1.f / sqrtf_(over) : 1.f; gr += (target - gr) * 0.0005f;
-    L = softclip(x[0] * gr * 1.25f * v, 0.72f); R = softclip(x[1] * gr * 1.25f * v, 0.72f);   // soft ceiling ≈ −3 dBFS
+    // Dec 2026: the output is linear. The old soft ceiling (tanh at -3 dBFS, with 1.25x in front of it) bent the
+    // waveform of the whole mix all the time: 1-11 % distortion with the factory settings, more with the faders up.
+    // Peaks are now turned down (leveler, then a look-ahead limiter) instead of being bent.
+    L = x[0] * gr * 1.1f * v; R = x[1] * gr * 1.1f * v;    // (was 1.25x into the tanh)
+    leveler(L, R); limiter(L, R);
+  }
+  // the leveler: when the mix runs hot (faders up, lots of echo) it turns it down smoothly, a few dB over ~half a second,
+  // so the limiter only has the odd peak to catch. Under -4 dBFS it does nothing.
+  float lvEnv = 0, lvG = 1;
+  inline void leveler(float& L, float& R) {
+    const float pk = maxf(absf(L), absf(R));
+    lvEnv += (pk - lvEnv) * (pk > lvEnv ? 1.f / (0.004f * sr) : 1.f / (0.35f * sr));     // peak follower: quick up, slow down
+    const float th = 0.63f;                                                               // -4 dBFS
+    const float want = lvEnv > th ? powf_(th / lvEnv, 0.75f) : 1.f;                       // 4:1 above it
+    lvG += (want - lvG) * (want < lvG ? 1.f / (0.02f * sr) : 1.f / (0.6f * sr));          // 20 ms down, 600 ms back up
+    L *= lvG; R *= lvG;
+  }
+  // the safety limiter: -1 dBFS ceiling with 1.5 ms look-ahead. The signal is always delayed 1.5 ms (so the timing never
+  // changes) and the gain ramps down in a straight line to reach the peak's level exactly when the peak arrives, then glides
+  // back up over 120 ms: no clipped waveform, no crunch.
+  static constexpr int LA_N = 512; float laL[LA_N] = {}, laR[LA_N] = {}, laPk = 0, laStep = 0, limG = 1; int laW = 0, laHold = 0;
+  static int lookahead(float rate) { int d = (int)(0.0015f * rate); return d < 8 ? 8 : d > LA_N - 1 ? LA_N - 1 : d; }
+  inline void limiter(float& L, float& R) {
+    const float ceil = 0.891f, pk = maxf(absf(L), absf(R));
+    const int D = lookahead(sr);
+    laL[laW] = L; laR[laW] = R; const int rd = (laW - D + LA_N) % LA_N; laW = (laW + 1) % LA_N;
+    L = laL[rd]; R = laR[rd];
+    if (pk > laPk) { laPk = pk; laHold = D; const float w = laPk > ceil ? ceil / laPk : 1.f; if (w < limG) laStep = (w - limG) / (float)D; }
+    else if (laHold > 0) laHold--; else laPk += (pk - laPk) * (1.f / (0.12f * sr));
+    const float want = laPk > ceil ? ceil / laPk : 1.f;
+    if (limG > want) limG = maxf(want, limG + laStep); else limG += (want - limG) * (1.f / (0.12f * sr));
+    L = clampf(L * limG, -ceil, ceil); R = clampf(R * limG, -ceil, ceil);   // (the clamp is only a guard: the ramp gets there first)
   }
   inline void crush_hold(int c, float v) { crush[c] = v; }
 };

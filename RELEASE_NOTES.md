@@ -1,5 +1,7 @@
 **ANDROMEDA 1.1 · a native Vibe for VIBE FM.** New in 1.1: the original ANDROMEDA look (night ink, umber, amber), the VISION on the screen and the stage – Chladni cymatics, harmonograph, attractor – and the Space Tape as on the FM-1.
 
+**New in 1.1.3 – a clean mix:** the master no longer bends the whole mix (its soft ceiling and the HAZE warmth at low settings were saturating it all the time); a leveler and a 1.5 ms look-ahead limiter now hold the peaks at -1 dBFS, and HAZE adds its warmth from 15 % up.
+
 **New in 1.1.2 – the sequencer from the knobs:** on the SEQ page, SHIFT + A now picks the part, so with A (the step), B (its note) and ENTER (on / off) the whole sequencer works without pads – on the VIBE box and in the plug-in. HOME lists the SEQ controls.
 
  An ambient instrument: 13 moods write a whole piece in key, the MUSE keeps it growing, the Space Tape turns on the screen.
