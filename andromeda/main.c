@@ -487,6 +487,12 @@ void vibe_on_event(const vibe_event *e)
   case VIBE_EV_PEDAL: if (e->id == VIBE_PEDAL_SWITCH && e->down) cmd2(C_PERF, PERF_FREEZE, 1); break;
   case VIBE_EV_TOUCH:
     if (e->id == VIBE_TOUCH_DOWN && VIBE_TOUCH_Y(e) < 34) { int p = VIBE_TOUCH_X(e) / 80; if (p >= 0 && p < 6) page = p; }
+    else if (e->id == VIBE_TOUCH_DOWN && page == PG_PLAY) {   /* 1.1.4 (README: Touch): the PLAY page as drawn (draw_play) */
+      int x = VIBE_TOUCH_X(e), y = VIBE_TOUCH_Y(e);
+      if (x >= 400 && x < 470 && y >= 52 && y < 80) play_toggle();                                  /* PLAY / STOP        */
+      else if (y >= 150 && y < 178 && x >= 162) { int sc = (x - 162) / 39; if (sc < 8) cmd1(C_QUEUE_SCENE, sc); }   /* scenes A–H */
+      else if (x >= 162 && x < 395 && y >= 52 && y < 80) { mood_step(1); mark_save(); }             /* the mood: the next */
+    }
     else if (e->id == VIBE_TOUCH_DOWN && page == PG_SEQ && VIBE_TOUCH_Y(e) >= 70 && VIBE_TOUCH_Y(e) < 176) { int i = (VIBE_TOUCH_X(e) - 16) / 28; if (i >= 0 && i < 16) pad(i, 1); }
     break;
   case VIBE_EV_STAGE: stage_event(e); break;
@@ -767,6 +773,7 @@ static void draw_knobs(void)                 /* the FM-1's cards: a small name, 
     int x = k * 120, a = KNOB[page][k + (shift ? 4 : 0)], bq = KNOB[page][k + (shift ? 0 : 4)];
     char nm[40], v[40], n2[40], v2[40]; float fr, fr2;
     knob_info(a, nm, v, &fr); knob_info(bq, n2, v2, &fr2);
+    if (fr >= 0) vibe_led_ring(VE_1 + k, vd_clamp(fr, 0, 1), 0);   /* 1.1.4 (SDK 29): a remote's knob turns to it */
     for (int j = 0; nm[j]; j++) if (nm[j] >= 'a' && nm[j] <= 'z') nm[j] = (char)(nm[j] - 32);
     for (int j = 0; n2[j]; j++) if (n2[j] >= 'a' && n2[j] <= 'z') n2[j] = (char)(n2[j] - 32);
     vg_round(x + 5, 182, 110, 96, 8, C_PANEL);

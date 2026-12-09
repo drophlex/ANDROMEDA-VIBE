@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write
 env:
-  SDK_REF: 4203245   # the VIBE FM SDK (Apache-2.0) this Vibe is built and checked with
+  SDK_REF: 1c7b938   # the VIBE FM SDK (Apache-2.0) this Vibe is built and checked with
 jobs:
   build:
     runs-on: ubuntu-latest
