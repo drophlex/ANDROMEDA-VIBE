@@ -6,7 +6,7 @@
  ],
  "cheat": "https://github.com/drophlex/ANDROMEDA-VIBE/blob/main/manual/ANDROMEDA-Vibe-Manual-EN.pdf",
  "image": "docs/images/fmhub-card.png",
- "video": "https://www.youtube.com/watch?v=MlotWEOOdvk",
+ "video": "https://raw.githubusercontent.com/drophlex/ANDROMEDA-VIBE/main/docs/video/ANDROMEDA-VIBE-trailer.mp4",
  "color": "#FFC76A",
  "sounds": "own: tests/guitar.wav is a plucked-string test signal synthesized by tools/make_test_guitar.py"
 }
