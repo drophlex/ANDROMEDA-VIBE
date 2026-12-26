@@ -17,4 +17,4 @@ It uses the 480 × 320 screen, the 16 pads (scenes and live moves, or the steps)
 Built and checked by GitHub Actions with the VIBE FM SDK (`vibe-check` passes).
 
 DARK FUNK DURCAL DESIGN · CREATED AT POLARIS SOUND LAB · YUCATÁN, MÉXICO · Instagram @polaris.sound.lab · YouTube PolarisSoundLab
-Free and open source (AGPL-3.0) · Donate: https://www.paypal.com/donate/?business=drophlex%40gmail.com&currency_code=USD
+Free and open source (AGPL-3.0) · Donate: https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=drophlex%40gmail.com&item_name=Support%20ANDROMEDA&currency_code=USD&no_shipping=1

@@ -8,7 +8,7 @@ DARK FUNK DURCAL DESIGN · CREATED AT <b>POLARIS SOUND LAB</b> · YUCATÁN, MÉX
 <a href="docs/video/ANDROMEDA-VIBE-trailer.mp4"><b>▶ Trailer (63 s)</b></a> &nbsp;·&nbsp; <a href="https://youtube.com/shorts/MlotWEOOdvk"><b>YouTube</b></a> &nbsp;·&nbsp; <a href="docs/video/ANDROMEDA-VIBE-demo.mp4"><b>60-second walkthrough</b></a> &nbsp;·&nbsp;
 <a href="manual/ANDROMEDA-Vibe-Manual-EN.pdf"><b>📘 Manual (EN)</b></a> &nbsp;·&nbsp;
 <a href="manual/ANDROMEDA-Vibe-Manual-ES.pdf"><b>Manual (ES)</b></a> &nbsp;·&nbsp;
-<a href="https://www.paypal.com/donate/?business=drophlex%40gmail.com&currency_code=USD"><b>♥ Donate</b></a>
+<a href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=drophlex%40gmail.com&item_name=Support%20ANDROMEDA&currency_code=USD&no_shipping=1"><b>♥ Donate</b></a>
 </p>
 
 <p align="center"><img src="docs/images/stage.png" width="900" alt="ANDROMEDA: the stage"></p>
@@ -91,4 +91,4 @@ Built with the VIBE FM SDK (Apache-2.0, © Sven Trogus). All sound is synthesize
 
 El manual completo en español está en [`manual/`](manual/). El programa está en inglés.
 
-**DARK FUNK DURCAL DESIGN · CREADO EN POLARIS SOUND LAB · YUCATÁN, MÉXICO** — Gratis y de código abierto (AGPL-3.0). [Dona con PayPal](https://www.paypal.com/donate/?business=drophlex%40gmail.com&currency_code=USD).
+**DARK FUNK DURCAL DESIGN · CREADO EN POLARIS SOUND LAB · YUCATÁN, MÉXICO** — Gratis y de código abierto (AGPL-3.0). [Dona con PayPal](https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=drophlex%40gmail.com&item_name=Support%20ANDROMEDA&currency_code=USD&no_shipping=1).

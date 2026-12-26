@@ -4,7 +4,7 @@ COLOR = '#FFC76A'
 BG = '#07060F'
 SHOTS = 'docs/images'
 REPO = 'https://github.com/drophlex/ANDROMEDA-VIBE'
-DON = 'https://www.paypal.com/donate/?business=drophlex%40gmail.com&currency_code=USD'
+DON = 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=drophlex%40gmail.com&item_name=Support%20ANDROMEDA&currency_code=USD&no_shipping=1'
 
 def build(T, shot, table):
     k = lambda s: f'<span class="k">{s}</span>'
