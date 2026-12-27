@@ -5,7 +5,7 @@ DARK FUNK DURCAL DESIGN · CREATED AT <b>POLARIS SOUND LAB</b> · YUCATÁN, MÉX
 
 <p align="center">
 <a href="https://github.com/drophlex/ANDROMEDA-VIBE/releases/latest"><b>⤓ Download (.zip / .wasm)</b></a> &nbsp;·&nbsp;
-<a href="docs/video/ANDROMEDA-VIBE-demo.mp4"><b>▶ Hear it (62 s)</b></a> &nbsp;·&nbsp;
+<a href="https://cdn.jsdelivr.net/gh/drophlex/ANDROMEDA-VIBE@main/docs/video/ANDROMEDA-VIBE-demo.mp4"><b>▶ Hear it (62 s)</b></a> &nbsp;·&nbsp;
 <a href="manual/ANDROMEDA-Vibe-Manual-EN.pdf"><b>📘 Manual (EN)</b></a> &nbsp;·&nbsp;
 <a href="manual/ANDROMEDA-Vibe-Manual-ES.pdf"><b>Manual (ES)</b></a> &nbsp;·&nbsp;
 <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=drophlex%40gmail.com&item_name=Support%20ANDROMEDA&currency_code=USD&no_shipping=1"><b>♥ Donate</b></a>
