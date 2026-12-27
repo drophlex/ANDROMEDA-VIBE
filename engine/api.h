@@ -28,7 +28,7 @@ inline bool readProject(Project& P, float* params, const uint8_t* in, int len) {
   Q.cur = (uint8_t)(r.b() & 7); Q.mood = (uint8_t)(r.b() % NMOODS); Q.chaos = (uint8_t)r.b(); Q.songOn = (uint8_t)r.b(); Q.songLen = (uint8_t)clampi(r.b(), 0, 32);
   for (int i = 0; i < 32; i++) { Q.song[i].s = (uint8_t)(r.b() & 7); Q.song[i].b = (uint8_t)maxi(1, r.b()); }
   for (int i = 0; i < 8; i++) { for (int k = 0; k < 24; k++) Q.patches[i].name[k] = (char)r.b(); Q.patches[i].name[23] = 0; for (int k = 0; k < 8; k++) Q.patches[i].cat[k] = (char)r.b(); Q.patches[i].cat[7] = 0;
-    for (int k = 0; k < PF_COUNT; k++) Q.patches[i].v[k] = (uint8_t)clampi(r.b(), 0, 127); if (Q.patches[i].v[PF_ENG] > 5) Q.patches[i].v[PF_ENG] = 0; }
+    for (int k = 0; k < PF_COUNT; k++) Q.patches[i].v[k] = (uint8_t)clampi(r.b(), 0, 127); if (Q.patches[i].v[PF_ENG] >= E_COUNT) Q.patches[i].v[PF_ENG] = 0; }
   for (int s = 0; s < 8; s++) { Scene& S = Q.scenes[s]; for (int k = 0; k < 4; k++) S.prog[k] = (int8_t)r.sb(); S.cb = (uint8_t)clampi(r.b(), 1, 8); S.used = (uint8_t)r.b(); for (int i = 0; i < 8; i++) S.mutes[i] = (uint8_t)(r.b() ? 1 : 0);
     for (int i = 0; i < 8; i++) { TrackPat& t = S.t[i]; t.len = (uint8_t)clampi(r.b(), 1, 32); t.rate = (uint8_t)clampi(r.b(), 0, 4); t.dir = (uint8_t)clampi(r.b(), 0, 4); t.follow = (uint8_t)r.b(); t.chord = (uint8_t)r.b(); t.oct = (int8_t)clampi(r.sb(), -2, 2);
       for (int q = 0; q < 32; q++) { Step& x = t.s[q]; x.on = (uint8_t)r.b(); x.deg = (int8_t)r.sb(); x.vel = (uint8_t)clampi(r.b(), 1, 127); x.prob = (uint8_t)clampi(r.b(), 0, 127); x.gate4 = (uint8_t)clampi(r.b(), 1, 128); x.oct = (int8_t)clampi(r.sb(), -2, 2); x.rat = (uint8_t)clampi(r.b(), 1, 4); }

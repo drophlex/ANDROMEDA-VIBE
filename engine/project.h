@@ -25,7 +25,7 @@ struct PresetBank { Patch p[NPRESETS]; int n = 0;
       const char* s = PRESET_SRC[i]; int j = 0; while (*s && *s != '|' && j < 23) P.name[j++] = *s++; P.name[j] = 0; while (*s && *s != '|') s++; s++;
       j = 0; while (*s && *s != '|' && j < 7) P.cat[j++] = *s++; P.cat[j] = 0; s++;
       const char* e = s; while (*e && *e != '|') e++; int el = (int)(e - s);
-      static const char* EN[6] = {"pad", "choir", "fm", "bass", "lead", "bowed"}; for (int k = 0; k < 6; k++) if (eq(s, EN[k], el)) P.v[PF_ENG] = (uint8_t)k;
+      static const char* EN[E_COUNT] = {"pad", "choir", "struck", "bass", "lead", "bowed", "glass", "cloud"}; for (int k = 0; k < E_COUNT; k++) if (eq(s, EN[k], el)) P.v[PF_ENG] = (uint8_t)k;
       s = *e ? e + 1 : e;
       while (*s) { while (*s == ' ') s++; const char* kb = s; while (*s && *s != '=') s++; int kl = (int)(s - kb); if (!*s) break; s++; int v = toInt(s);
         for (int k = 0; k < PF_COUNT; k++) if (eq(kb, PF_NAMES[k], kl)) P.v[k] = (uint8_t)clampi(v, 0, 127); }
@@ -41,7 +41,7 @@ inline void setStep(TrackPat& t, int i, int deg, int gate4 = 4, int vel = 100, i
 inline void dOn(TrackPat& t, int l, int i, int vel = 100, int prob = 127, int rat = 1) { DStep& d = t.lanes[l].s[i & 31]; d.on = 1; d.vel = (uint8_t)clampi(vel, 1, 127); d.prob = (uint8_t)prob; d.rat = (uint8_t)rat; }
 inline int euclidHit(int k, int n, int rot, int i) { int j = ((i - rot) % n + n) % n; return ((j * k) % n) < k; }
 inline int scaleIndex(const char* id) { for (int i = 0; i < NSCALES; i++) { const char* a = SCALES[i].id; const char* b = id; while (*a && *a == *b) { a++; b++; } if (!*a && !*b) return i; } return 0; }
-static const int8_t PROGS[12][4] = {{0, 3, 0, 4}, {0, 5, 3, 4}, {0, 2, 3, 1}, {0, 3, 5, 3}, {5, 3, 0, 4}, {0, -1, -2, -3}, {0, 4, 5, 3}, {0, 0, 3, 3}, {0, 6, 5, 3}, {0, 3, 1, 4}, {3, 4, 0, 0}, {0, 1, 0, -1}};
+static const int8_t PROGS[12][4] = {{0, 3, 0, 3}, {0, 1, 0, 1}, {0, 5, 0, 5}, {0, 0, 3, 3}, {0, -1, 0, -1}, {0, 2, 0, 2}, {0, 3, 0, 5}, {0, 0, 1, 1}, {0, 5, 3, 5}, {0, 3, 1, 3}, {3, 0, 3, 0}, {0, -1, -2, -1}};   // two chords, mostly: they come back and back
 inline bool streq(const char* a, const char* b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
 // ---------------------------------------------------------------- generators (one per part, styles from the moods)
@@ -61,6 +61,7 @@ struct Gen {
     auto j = [&]() { return (int)(r.next() * ch * 30); };
     if (streq(style, "none")) return;
     if (streq(style, "soft")) { dOn(t, 0, 0, 110); dOn(t, 0, 8, 80, 90); dOn(t, 0, 10, 70, 50 + (int)(ch * 40)); dOn(t, 1, 4, 64); dOn(t, 1, 12, 70); for (int i = 0; i < 16; i += 2) dOn(t, 2, i, 50 + (i % 4 ? 0 : 20) + j(), 110); for (int i = 1; i < 16; i += 2) if (r.chance(.3f + ch * .3f)) dOn(t, 3, i, 40, 70); }
+    if (streq(style, "heart")) { int v[4] = {0, 8, 5, 1}; for (int i = 0; i < 4; i++) t.lanes[i].v = (uint8_t)v[i]; dOn(t, 0, 0, 96); dOn(t, 0, 3, 54, 110); if (r.chance(.5f)) dOn(t, 0, 10, 66, 70); for (int i = 2; i < 16; i += 4) if (r.chance(.7f)) dOn(t, 1, i, 34 + j(), 100); if (r.chance(.6f)) dOn(t, 2, r.chance(.5f) ? 12 : 7, 40, 80); if (r.chance(.4f)) dOn(t, 3, 12, 30, 90); return; }
     if (streq(style, "tick")) { int a = r.range(0, 3), b = r.range(0, 7); for (int i = 0; i < 16; i++) { if (euclidHit(5, 16, a, i)) dOn(t, 0, i, 70 + j(), 100); if (euclidHit(7, 16, 2, i)) dOn(t, 1, i, 50, 90); if (euclidHit(3, 16, b, i)) dOn(t, 2, i, 60, 70); if (r.chance(.25f)) dOn(t, 3, i, 35, 80); } }
     if (streq(style, "clank")) { dOn(t, 0, 0, 120); dOn(t, 0, 7, 90, 70); dOn(t, 0, 10, 100); dOn(t, 1, 4, 90); dOn(t, 1, 12, 100); for (int i = 0; i < 16; i++) if (euclidHit(3, 16, 5, i) && !t.lanes[1].s[i].on) dOn(t, 1, i, 60, 50); for (int i = 2; i < 16; i += 4) dOn(t, 2, i, 60, 100); if (r.chance(.6f)) dOn(t, 3, 14, 80, 60); }
     if (streq(style, "break")) { dOn(t, 0, 0, 115); dOn(t, 0, 7, 85); dOn(t, 0, 10, 100); if (r.chance(ch)) dOn(t, 0, 13, 70, 60); dOn(t, 1, 4, 100); dOn(t, 1, 12, 105); dOn(t, 1, 9, 40, 70); dOn(t, 1, 15, 35, 40); for (int i = 0; i < 16; i += 2) dOn(t, 2, i, 70 + (i % 4 ? -20 : 0) + j()); dOn(t, 3, 14, 60, 60); }

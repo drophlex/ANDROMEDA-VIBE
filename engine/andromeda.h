@@ -14,15 +14,15 @@ enum UiEv { UI_NOTE = 1, UI_BAR, UI_SCENE, UI_MOD, UI_NOVA, UI_EVOLVE, UI_PROJEC
 enum KeyMode { KM_RAW = 0, KM_SNAP, KM_SHIFT };
 
 struct TrackRT {
-  SynthVoice v[MAXV]; DrumVoice d[MAXD]; float buf[SUB];
-  Smooth vol, pan, e, r, mute; SVF fmt[3]; Smooth fq[3]; Ensemble ens; OnePole dlp; float crushH = 0; int crushC = 0;
+  SynthVoice v[MAXV]; DrumVoice d[MAXD]; float buf[SUB], bufR[SUB];
+  Smooth vol, pan, e, r, mute; SVF fmt[2][3]; Smooth fq[3]; Ensemble ens; OnePole dlp; float crushH = 0; int crushC = 0;
   float lastF = 0; float lastEnd = 0; int walk = 0; int voicing[4] = {0, 0, 0, 0}; int nVoicing = 0; float flare = 0;
 };
 
 struct Engine {
   // ----- state
   float sr = 48000; float params[P_COUNT]; Project PJ; TrackPat seed[8][8]; Rng rng; uint32_t seedCtr = 1;
-  TrackRT T[8]; Texture tex; SpaceTape st; Cosmos cos; FxRack fx; Master mst;
+  TrackRT T[8]; Texture tex, texR; SpaceTape st; Cosmos cos; FxRack fx; Master mst;
   // transport
   bool playing = false, hostSync = false; double hostPpq = 0; float hostBpm = 120; bool hostPlaying = false, ownPlay = false, hostWasP = false;
   long tick = 0, sceneT = 0; double toNext = 0; int barInScene = 0, chordIdx = 0, chordDeg = 0, queued = -1, quant = 1, songIdx = 0, songBar = 0;
@@ -53,12 +53,12 @@ struct Engine {
     sr = rate; for (int i = 0; i < P_COUNT; i++) params[i] = PARAMS[i].def;
     for (auto& c : ccMap) for (auto& x : c) x = -1;
     for (auto& t : T) { t.vol.time(0.05f, sr); t.pan.time(0.05f, sr); t.e.time(0.05f, sr); t.r.time(0.05f, sr); t.mute.time(0.6f, sr); t.mute.snap(1); for (auto& f : t.fq) f.time(0.2f, sr); t.ens.sr = sr; t.dlp.setLP(12000, sr); for (auto& v : t.v) { v.amp.setSR(sr); } }
-    tex.sr = sr; st.init(sr); cos.init(sr); fx.init(sr); mst.init(sr); inGate.time(0.004f, sr); inGate.snap(1); lowF.setLP(150, sr); highF.setLP(4000, sr);
+    tex.sr = sr; texR.sr = sr; texR.ns = 7919; st.init(sr); cos.init(sr); fx.init(sr); mst.init(sr); inGate.time(0.004f, sr); inGate.snap(1); lowF.setLP(150, sr); highF.setLP(4000, sr);
     for (auto& x : lastLive) x = -1;
     mst.vol.snap(params[P_MASTER] * 1.25f); newProject(); align(PJ.mood, 0, true);
   }
   void newProject() {
-    PJ = Project(); const PresetBank& B = presets(); const char* def[8] = {nullptr, "Deep Field", "Polar Dawn", "Breath of Io", "Glass Bell", "Lonely Probe", nullptr, nullptr};
+    PJ = Project(); const PresetBank& B = presets(); const char* def[8] = {nullptr, "Deep Well", "Cenote", "Far Choir", "Felt Bell", "Sine Bird", nullptr, nullptr};
     for (int i = 0; i < 8; i++) PJ.patches[i] = B.p[def[i] ? B.find(def[i]) : 0];
     for (auto& s : PJ.scenes) { s = Scene(); for (int i = 0; i < 8; i++) defaultTrack(s.t[i], i); }
     PJ.song[0] = {0, 8}; PJ.songLen = 1; snapshotSeeds(); projVersion++;
@@ -90,7 +90,9 @@ struct Engine {
   int voiceChord(int tr, int deg, int oct, int sevenths, int* out) {
     int n = sevenths ? 4 : 3; int center = 0; TrackRT& R = T[tr];
     if (R.nVoicing) { for (int i = 0; i < R.nVoicing; i++) center += R.voicing[i]; center /= R.nVoicing; } else center = keyRoot(tr) + 12 * oct + 5;
-    for (int k = 0; k < n; k++) { int m = degToMidi(tr, deg + 2 * k, oct); while (m - center > 6) m -= 12; while (center - m > 6) m += 12; out[k] = clampi(m, TRACKS[tr].lo, TRACKS[tr].hi); }
+    static const int8_t OPEN[4][4] = {{0, 2, 4, 6}, {0, 1, 4, 6}, {0, 4, 8, 9}, {0, 3, 4, 8}};   // a triad, a second, a wide ninth, a fourth: chosen by the place in the progression, so a scene keeps its colour
+    const int8_t* sh = scale().n < 7 ? OPEN[0] : OPEN[(PJ.key + PJ.scale + chordIdx * 3 + (SC().prog[1] & 3)) & 3];
+    for (int k = 0; k < n; k++) { int m = degToMidi(tr, deg + sh[k], oct); while (m - center > 6) m -= 12; while (center - m > 6) m += 12; out[k] = clampi(m, TRACKS[tr].lo, TRACKS[tr].hi); }
     for (int a = 0; a < n; a++) for (int b = a + 1; b < n; b++) if (out[b] < out[a]) { int t = out[a]; out[a] = out[b]; out[b] = t; }
     for (int k = 1; k < n; k++) if (out[k] == out[k - 1]) out[k] += 12;
     R.nVoicing = n; for (int k = 0; k < n; k++) R.voicing[k] = out[k];
@@ -98,6 +100,7 @@ struct Engine {
   }
 
   // ============================================================ voices
+  float tuned(int midi) const { const Tuning& t = TUNINGS[pStep(P_TUNING)]; return (float)midi + (t.c[((midi - PJ.key) % 12 + 12) % 12] + t.stretch * (float)(midi - 60) / 12.f) * .01f; }
   int noteOn(int tr, int midi, float vel, int nIdx = 0) {
     const TrackDef& td = TRACKS[tr]; if (td.kind != K_SYNTH) return -1; TrackRT& R = T[tr]; const Patch& P = PJ.patches[tr];
     int eng = P.v[PF_ENG]; bool mono = eng == E_BASS || eng == E_LEAD; int maxv = mono ? 2 : (tr == 2 ? 8 : 6);
@@ -107,7 +110,7 @@ struct Engine {
     int slot = -1; for (int i = 0; i < MAXV; i++) if (!R.v[i].on) { slot = i; break; }
     if (slot < 0) { float q = 9; for (int i = 0; i < MAXV; i++) if (R.v[i].amp.v < q) { q = R.v[i].amp.v; slot = i; } }
     float glideFrom = mono && P.v[PF_GLIDE] > 0 && R.lastF > 0 ? R.lastF : 0;
-    R.v[slot].start(P.v, midi, vel, sr, nIdx, glideFrom, (seedCtr++) * 2654435761u); R.lastF = R.v[slot].f0; R.flare = 1;
+    R.v[slot].start(P.v, tuned(midi), vel, sr, nIdx, glideFrom, (seedCtr++) * 2654435761u); R.v[slot].note = midi; R.lastF = R.v[slot].f0; R.flare = 1;
     return slot;
   }
   void noteOffSlot(int tr, int slot, int midi) { if (slot < 0) return; SynthVoice& v = T[tr].v[slot]; if (v.on && v.note == midi) v.release(); }
@@ -228,7 +231,7 @@ struct Engine {
     if (!(keep & 1)) { for (int n = 0; n < 5; n++) PJ.patches[n + 1] = B.p[B.find(m.p[n])]; PJ.kit = (uint8_t)m.kit; PJ.texType = (uint8_t)m.tex; tex.type = m.tex; }
     if (!(keep & 2)) PJ.bpm = (float)rng.range(m.bpmLo, m.bpmHi);
     if (!(keep & 4)) { PJ.scale = (uint8_t)scaleIndex(m.scales[rng.range(0, 2)]); PJ.key = (uint8_t)rng.range(0, 11); }
-    setParam(P_ST_MODE, m.echoMode / 11.f); setParam(P_ST_RATE, m.echoRate / 127.f); setParam(P_ST_INT, m.echoInt / 127.f); setParam(P_ST_WOW, m.echoWow / 127.f); setParam(P_ST_ON, 1); setParam(P_COS_SIZE, m.cosmos / 127.f);
+    setParam(P_ST_MODE, m.echoMode / 11.f); setParam(P_ST_RATE, m.echoRate / 127.f); setParam(P_ST_INT, m.echoInt / 127.f); setParam(P_ST_WOW, m.echoWow / 127.f); setParam(P_ST_ON, 1); setParam(P_COS_SIZE, m.cosmos / 127.f); setParam(P_TUNING, m.tune / (float)(NTUNE - 1));
     PJ.swing = (uint8_t)(streq(m.drums, "break") ? 34 : streq(m.drums, "soft") ? 14 : 0);
   }
   void genScene(Scene& S, const Mood& m, float ch) {
@@ -378,19 +381,19 @@ struct Engine {
     cos.size = p(P_COS_SIZE); cos.dampV = p(P_COS_DAMP); cos.preV = p(P_COS_PRE); cos.vol = p(P_COS_VOL) * 1.4f;
     fx.type = pStep(P_FX_TYPE); fx.x = p(P_FX_X); fx.y = p(P_FX_Y); fx.mix = p(P_FX_MIX); fx.beatSec = beatSec(); fx.beatPos = playing ? (tick + (1.0 - toNext / samplesPer16())) / 4.0 : fx.beatPos + m / sr / beatSec();
     mst.haze.set(p(P_HAZE)); mst.grav.set(p(P_GRAVITY)); mst.vol.set(p(P_MASTER) * 1.25f);
-    tex.type = PJ.texType % 7; tex.mot = PJ.texMotion / 127.f; tex.key = PJ.key;
+    tex.type = texR.type = PJ.texType % 7; tex.mot = texR.mot = PJ.texMotion / 127.f; tex.key = texR.key = PJ.key;
   }
   void renderBlock(float* outL, float* outR, const float* inL, const float* inR, int m) {
-    float mixL[SUB], mixR[SUB], eS[SUB], rS[SUB]; for (int i = 0; i < m; i++) mixL[i] = mixR[i] = eS[i] = rS[i] = 0;
+    float mixL[SUB], mixR[SUB], eS[SUB], rS[SUB], rR[SUB]; for (int i = 0; i < m; i++) mixL[i] = mixR[i] = eS[i] = rS[i] = rR[i] = 0;
     float drift = 0.3f + p(P_DRIFT) * 1.7f; lph[0] += m * 0.21f / sr; lph[1] += m * 0.34f / sr; lph[2] += m * 5.6f / sr;
     for (int i = 0; i < 8; i++) {
-      TrackRT& R = T[i]; const TrackDef& td = TRACKS[i]; for (int q = 0; q < m; q++) R.buf[q] = 0;
+      TrackRT& R = T[i]; const TrackDef& td = TRACKS[i]; for (int q = 0; q < m; q++) R.buf[q] = R.bufR[q] = 0; bool wide = td.kind == K_SYNTH || td.kind == K_TEX;
       const uint8_t* P = PJ.patches[i].v;
       if (td.kind == K_SYNTH) { float cents = (u127(P[PF_WARBLE]) * (14.f * sinp(lph[i & 1]) + 2.5f * sinp(lph[2])) * drift) + u127(P[PF_VIB]) * 14.f * sinp(lph[2] * 0.93f);
-        float cutMul = 1.f; for (auto& v : R.v) v.render(R.buf, m, cents, cutMul); }
+        float cutMul = 1.f; for (auto& v : R.v) v.render(R.buf, R.bufR, m, cents, cutMul); }
       else if (td.kind == K_DRUM) { for (auto& d : R.d) d.render(R.buf, m); const Kit& k = KITS[PJ.kit % NKITS]; float cr = u127(k.crunch) * 0.45f; R.dlp.setLP(expMap(k.lp, 1800, 20000), sr);
         for (int q = 0; q < m; q++) { float x = R.buf[q]; if (cr > 0.02f) { float steps = 2.f + (1.f - cr) * (1.f - cr) * 400.f; x = softclip(x * (1.f + cr * 3.f), 0.9f); x = floorf_(x * steps + 0.5f) / steps; } R.buf[q] = R.dlp.lp(x); } }
-      else if (td.kind == K_TEX) tex.render(R.buf, m, PJ.texLvl / 127.f * 0.55f, PJ.texTone / 127.f);
+      else if (td.kind == K_TEX) { tex.render(R.buf, m, PJ.texLvl / 127.f * 0.42f, PJ.texTone / 127.f); texR.render(R.bufR, m, PJ.texLvl / 127.f * 0.42f, PJ.texTone / 127.f); }
       else if (td.kind == K_INPUT) {
         float fc = 60.f * powf_(330.f, p(P_IN_FILTER)), q = 0.6f + p(P_IN_RES) * 12.f, dr = 1.f + p(P_IN_DRIVE) * 6.f; inMot += m * (0.05f + p(P_IN_MOTION) * 0.6f) / sr; float mod = exp2f_(sinp(inMot) * p(P_IN_MOTION) * 2.f);
         inF[0].set(minf(fc * mod, sr * 0.45f), q, sr);
@@ -399,24 +402,24 @@ struct Engine {
           inPeak = maxf(inPeak * 0.9995f, absf(x)); x = inF[0].lp(x); x = softclip(x * dr, 0.9f) / sqrtf_(dr); R.buf[s] = x * inGate.tick(); } }
       // per-track colour: choir formants, ensemble width
       if (td.kind == K_SYNTH && P[PF_ENG] == E_CHOIR) { float fi = u127(P[PF_VOWEL]) * 3.999f; int a = (int)fi; float fr = fi - a;
-        for (int k = 0; k < 3; k++) { R.fq[k].set(lerpf(VOWELS[a][k], VOWELS[a + 1][k], fr)); R.fmt[k].set(R.fq[k].tick(), 9.f, sr); }
-        for (int q = 0; q < m; q++) { float x = R.buf[q]; R.buf[q] = (R.fmt[0].bp(x) + R.fmt[1].bp(x) * 0.55f + R.fmt[2].bp(x) * 0.3f) * 3.2f; } }
+        const float mor = sinp(lph[0] * .31f + i * .2f) * .10f;   // the mouth never quite stands still, and is not the same left and right
+        for (int k = 0; k < 3; k++) { R.fq[k].set(lerpf(VOWELS[a][k], VOWELS[a + 1][k], clampf(fr + mor, 0.f, 1.f))); const float f = R.fq[k].tick(); R.fmt[0][k].set(f * .985f, k ? 7.f : 5.f, sr); R.fmt[1][k].set(f * 1.015f, k ? 7.f : 5.f, sr); }
+        for (int q = 0; q < m; q++) { const float x = R.buf[q], y = R.bufR[q]; R.buf[q] = (R.fmt[0][0].bp(x) + R.fmt[0][1].bp(x) * .5f + R.fmt[0][2].bp(x) * .22f) * 1.5f + x * .22f; R.bufR[q] = (R.fmt[1][0].bp(y) + R.fmt[1][1].bp(y) * .5f + R.fmt[1][2].bp(y) * .22f) * 1.5f + y * .22f; } }
       float chorus = td.kind == K_SYNTH ? u127(P[PF_CHORUS]) : 0.f, drv = td.kind == K_SYNTH ? u127(P[PF_DRIVE]) * 0.7f : 0.f;
       for (int q = 0; q < m; q++) {
-        float x = R.buf[q]; if (drv > 0.02f) x = softclip(x * (1.f + drv * 3.f), 1.f) / (1.f + drv * 1.5f);
-        float l = x, r = x; if (chorus > 0.02f) R.ens.process(x, chorus, 0.5f, l, r);
-        float g = R.vol.tick() * R.mute.tick(), pan = 0.f; float gl = g * (1.f - pan), gr = g * (1.f + pan);
-        l *= gl; r *= gr; mixL[q] += l; mixR[q] += r; float mono = (l + r) * 0.5f; eS[q] += mono * R.e.tick(); rS[q] += mono * R.r.tick();
+        float l = R.buf[q], r = wide ? R.bufR[q] : l; if (drv > 0.02f) { const float d = 1.f + drv * 3.f, c = 1.f / (1.f + drv * 1.5f); l = softclip(l * d, 1.f) * c; r = softclip(r * d, 1.f) * c; }
+        if (chorus > 0.02f) { float a, b; const float md = (l + r) * .5f; R.ens.process(md, chorus, 0.31f, a, b); l += a - md; r += b - md; }
+        const float g = R.vol.tick() * R.mute.tick(); l *= g; r *= g; mixL[q] += l; mixR[q] += r; eS[q] += (l + r) * 0.5f * R.e.tick(); const float rv = R.r.tick(); rS[q] += l * rv; rR[q] += r * rv;
       }
     }
     // supernova: a two-bar riser that ends in an impact on the downbeat
-    if (novaLeft > 0) for (int q = 0; q < m; q++) { if (novaLeft <= novaLen && novaLeft > 0) { float pr = 1.f - novaLeft / (float)novaLen; novaF.set(200.f * powf_(45.f, pr), 3.f, sr); float nz = novaF.bp(rng.next()) * pr * 0.5f; mixL[q] += nz; mixR[q] += nz; eS[q] += nz; rS[q] += nz; }
+    if (novaLeft > 0) for (int q = 0; q < m; q++) { if (novaLeft <= novaLen && novaLeft > 0) { float pr = 1.f - novaLeft / (float)novaLen; novaF.set(200.f * powf_(45.f, pr), 3.f, sr); float nz = novaF.bp(rng.next()) * pr * 0.5f; mixL[q] += nz; mixR[q] += nz; eS[q] += nz; rS[q] += nz; rR[q] += nz; }
         novaLeft--; if (novaLeft == 0) { boom = 1; push(UI_NOVA); } }
-    if (boom > 1e-4f) for (int q = 0; q < m; q++) { boomPh += (32.f + 90.f * boom * boom) / sr; boomPh -= floorf_(boomPh); float b = sinp(boomPh) * boom * 0.8f; boom *= 0.99985f; mixL[q] += b; mixR[q] += b; rS[q] += b * 0.5f; }
+    if (boom > 1e-4f) for (int q = 0; q < m; q++) { boomPh += (32.f + 90.f * boom * boom) / sr; boomPh -= floorf_(boomPh); float b = sinp(boomPh) * boom * 0.8f; boom *= 0.99985f; mixL[q] += b; mixR[q] += b; rS[q] += b * 0.5f; rR[q] += b * 0.5f; }
     for (int q = 0; q < m; q++) {
       float L = mixL[q], R = mixR[q], el = 0, er = 0;
       st.process(eS[q], el, er); L += el; R += er;
-      float cl = 0, cr = 0; cos.process(rS[q] + (el + er) * 0.06f, cl, cr, q); L += cl; R += cr;
+      float cl = 0, cr = 0; cos.process(rS[q] + el * 0.1f, rR[q] + er * 0.1f, cl, cr); L += cl; R += cr;
       fx.process(L, R); mst.process(L, R);
       outL[q] = L; outR[q] = R;
       scope[scopeW * 2] = L; scope[scopeW * 2 + 1] = R; scopeW = (scopeW + 1) & 1023;

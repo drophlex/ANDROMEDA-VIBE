@@ -5,7 +5,7 @@ DARK FUNK DURCAL DESIGN · CREATED AT <b>POLARIS SOUND LAB</b> · YUCATÁN, MÉX
 
 <p align="center">
 <a href="https://github.com/drophlex/ANDROMEDA-VIBE/releases/latest"><b>⤓ Download (.zip / .wasm)</b></a> &nbsp;·&nbsp;
-<a href="docs/video/ANDROMEDA-VIBE-trailer.mp4"><b>▶ Trailer (63 s)</b></a> &nbsp;·&nbsp; <a href="https://youtube.com/shorts/MlotWEOOdvk"><b>YouTube</b></a> &nbsp;·&nbsp; <a href="docs/video/ANDROMEDA-VIBE-demo.mp4"><b>60-second walkthrough</b></a> &nbsp;·&nbsp;
+<a href="docs/video/ANDROMEDA-VIBE-demo.mp4"><b>▶ Hear it (62 s)</b></a> &nbsp;·&nbsp;
 <a href="manual/ANDROMEDA-Vibe-Manual-EN.pdf"><b>📘 Manual (EN)</b></a> &nbsp;·&nbsp;
 <a href="manual/ANDROMEDA-Vibe-Manual-ES.pdf"><b>Manual (ES)</b></a> &nbsp;·&nbsp;
 <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=drophlex%40gmail.com&item_name=Support%20ANDROMEDA&currency_code=USD&no_shipping=1"><b>♥ Donate</b></a>
@@ -15,13 +15,13 @@ DARK FUNK DURCAL DESIGN · CREATED AT <b>POLARIS SOUND LAB</b> · YUCATÁN, MÉX
 
 **English** · [Español](#español)
 
-Warm, drifting, nostalgic ambient music that writes itself – always in key. Press **PLAY** and a whole piece is already there: drums, bass, pad, voice, bells, lead and texture, in one of **13 moods**. Turn on **AUTO** and the MUSE keeps writing from *your* pattern. Watch the **Space Tape** turn while your guitar runs through it.
+Sixty handmade ambient sounds laid out as a **star map**: touch a star and a part takes its sound while the music keeps playing. Old tape, soft choirs, glass, struck metal, rooms with nobody in them – always in key. Press **PLAY** and a whole piece is already there: drums, bass, pad, voice, bells, lead and texture, in one of **13 moods**. Turn on **AUTO** and the MUSE keeps writing from *your* pattern. Watch the **Space Tape** turn while your guitar runs through it.
 
 It runs in your DAW through VIBE FM VST, in the browser (the Playground) and on the VIBE FM hardware – the same `.wasm`. The engine is the one of the [web version, the Mac app / VST3 / AU and the FM-1 firmware](https://github.com/drophlex/ANDROMEDA).
 
-> **🏆 ANDROMEDA is in the VIBE Box Challenge.** Voting on The Firmware Hub runs **19–26 December 2026**: [vote for it here](https://thefirmwarehub.com/lab/#contest) – one hub account, one vote (a link by mail, no password). Like it already? Give it a ♡ on [its card](https://thefirmwarehub.com/platform/#instruments) and tell a friend who makes music.
+> **🏆 ANDROMEDA is in the VIBE Box Challenge.** Voting on The Firmware Hub runs **28 December 2026 – 10 January 2027**: [vote for it here](https://thefirmwarehub.com/lab/#contest) – one hub account, one vote (a link by mail, no password). Like it already? Give it a ♡ on [its card](https://thefirmwarehub.com/platform/#instruments) and tell a friend who makes music.
 >
-> **🏆 ANDROMEDA participa en el VIBE Box Challenge.** La votación en The Firmware Hub es del **19 al 26 de diciembre de 2026**: [vota aquí](https://thefirmwarehub.com/lab/#contest) – una cuenta del hub, un voto (un enlace por correo, sin contraseña).
+> **🏆 ANDROMEDA participa en el VIBE Box Challenge.** La votación en The Firmware Hub es del **28 de diciembre de 2026 al 10 de enero de 2027**: [vota aquí](https://thefirmwarehub.com/lab/#contest) – una cuenta del hub, un voto (un enlace por correo, sin contraseña).
 
 ## ⚡ Quick start
 
@@ -41,9 +41,9 @@ It runs in your DAW through VIBE FM VST, in the browser (the Playground) and on 
 | **MIDI out** | every note of every part, sample-exact – a channel a part (drums 10, bass 1, pad 2, voice 3, bells 4, lead 5) or all on channel 1 – and MIDI clock |
 | **CV / Gate** | 1 V/oct and gate from the part you choose |
 | **The DAW's song position** | the DAW's tempo; PLAY / STOP stay ANDROMEDA's own, as in XO, and line up with the DAW when both play |
-| **The stage** | the web version's face: the Chladni figure on its paper, PICK A MOOD, ALIGN SCENE / SONG, the scenes, DRIFT · HAZE · BLOOM · GRAVITY, the nebula pad and the live moves – click anything |
-| **The Editor** | 76 automatable parameters on 12 cards, the mixer (SDK 11), the envelope as a curve, ALIGN / SONG / FREEZE / SPIN buttons |
-| **Extra memory** | 8 scenes × 8 parts × 32 steps, a 32-entry song, 53 presets, the tape's 5 s of loop |
+| **The stage** | the map of sounds – dark on the left, light on the right, struck below, standing above; the five parts are the red constellation, drag one to another star – or the vision (cymatics, harmonograph, attractor), PICK A MOOD, ALIGN SCENE / SONG, the scenes, DRIFT · HAZE · BLOOM · GRAVITY, the nebula pad and the live moves – click anything |
+| **The Editor** | 77 automatable parameters on 12 cards, the mixer (SDK 11), the envelope as a curve, ALIGN / SONG / FREEZE / SPIN buttons |
+| **Extra memory** | 8 scenes × 8 parts × 32 steps, a 32-entry song, 60 sounds, the tape's 5 s of loop |
 
 ## Controls
 
@@ -81,11 +81,12 @@ Built with the VIBE FM SDK (Apache-2.0, © Sven Trogus). All sound is synthesize
 
 ## Español
 
-**Música ambient cálida, flotante y nostálgica que se escribe sola – siempre en tono.** Presiona **PLAY** y ya hay una pieza completa: batería, bajo, pad, voz, campanas, lead y textura, en uno de **13 moods**. Enciende **AUTO** y la MUSA sigue escribiendo a partir de *tu* patrón. Mira girar la **Space Tape** mientras tu guitarra pasa por ella.
+**Sesenta sonidos ambient hechos a mano sobre un mapa de estrellas:** toca una estrella y la parte cambia de sonido sin que pare la música. Cinta vieja, coros suaves, vidrio, metal golpeado, cuartos vacíos – siempre en tono. Presiona **PLAY** y ya hay una pieza completa: batería, bajo, pad, voz, campanas, lead y textura, en uno de **13 moods**. Enciende **AUTO** y la MUSA sigue escribiendo a partir de *tu* patrón. Mira girar la **Space Tape** mientras tu guitarra pasa por ella.
 
 - **Descarga** `andromeda.zip` del [último release](https://github.com/drophlex/ANDROMEDA-VIBE/releases/latest) y arrástralo a VIBE FM VST (o el `.wasm` al Playground).
 - **PLAY**, MOOD < > (F4 / F5), SONG (F2) para una pieza nueva, AUTO (F3) para que crezca sola.
 - **Pads 1–8:** escenas A–H · **pads 9–16:** freeze, stop de cinta, spin, fill, NOVA, eclipse, kick de resorte, FX.
+- **Mapa de sonidos** en el stage: arrastra una estrella roja a otra. **Siete afinaciones** (Editor: Tuning).
 - **A** la parte · **B** su sonido · **DATA** la escena · **SHIFT + A** el mood · **ENTER** una escena nueva.
 - **IN 1 / IN 2:** tu guitarra o voz por la Space Tape y la sala Cosmos. **MIDI out** de cada parte, **CV / gate**, sincronía con el DAW, **stage** y **Editor**.
 

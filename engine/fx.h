@@ -18,7 +18,7 @@ struct SpaceTape {
   // spring: dispersive all-passes + two combs per side
   float sprLvl = 0; float apBuf[8][700]; Allpass ap[8]; Delay<4096> cL, cR; OnePole cLP, cRLP; float kick = 0; float dropT = 0, drop = 1;
   void init(float rate_) {
-    sr = rate_; motorK = 1.f - expf_(-1.f / (0.22f * sr));
+    sr = rate_; motorK = onem(1.f / (0.22f * sr));
     for (auto& h : headG) h.time(0.03f, sr); inG.time(0.05f, sr); fbG.time(0.04f, sr); onG.time(0.03f, sr); sprG.time(0.05f, sr); outG.time(0.05f, sr);
     static const int L[8] = {113, 157, 199, 251, 293, 347, 409, 467};
     for (int i = 0; i < 8; i++) { for (int j = 0; j < 700; j++) apBuf[i][j] = 0; ap[i].buf = apBuf[i]; ap[i].n = (int)(L[i] * sr / 48000.f) + 1; if (ap[i].n > 699) ap[i].n = 699; ap[i].g = 0.62f; }
@@ -40,10 +40,10 @@ struct SpaceTape {
     // tape age: random small dropouts
     if (age > 0.3f && rng.uni() < age * 0.00002f) dropT = 1.f; drop += ((dropT > 0 ? 0.55f : 1.f) - drop) * 0.002f; dropT *= 0.9995f; if (dropT < 0.01f) dropT = 0;
     int nh = (md.heads & 1) + ((md.heads >> 1) & 1) + ((md.heads >> 2) & 1); float hgN = nh ? 0.8f / sqrtf_((float)nh) : 0;
-    float sum = 0;
+    float sum = 0, sl = 0, sr_ = 0; static const float HP[3] = {-.55f, .55f, 0.f};
     for (int h = 0; h < 3; h++) {
       headG[h].set(on && (md.heads >> h) & 1 ? hgN : 0.f); float g = headG[h].tick();
-      float y = g > 1e-4f ? tape.read(T1 * HEAD_RATIO[h] * mod * sr) : 0.f; sum += y * g; headLvl[h] = maxf(headLvl[h] * 0.9995f, absf(y * g));
+      float y = g > 1e-4f ? tape.read(T1 * HEAD_RATIO[h] * mod * sr) : 0.f; sum += y * g; { const float pn = nh > 1 ? HP[h] : 0.f; sl += y * g * (1.f - pn); sr_ += y * g * (1.f + pn); } headLvl[h] = maxf(headLvl[h] * 0.9995f, absf(y * g));
     }
     sum *= drop;
     // record: input volume drives the tape; feedback gets darker and saturated at each pass, never runs away
@@ -54,8 +54,8 @@ struct SpaceTape {
     float rec = softclip(x, 0.9f) + fb * fbG.tick() + (rng.next() * age * 0.0006f);
     tape.push(rec);
     // output EQ (bass / treble, ±12 dB) on the echoes
-    eqB.set(true, 220, (bass - 0.5f) * 24.f, sr); eqT.set(false, 3200, (treble - 0.5f) * 24.f, sr);
-    outG.set(on ? echoVol * 1.6f : 0.f); float e = eqT.tick(eqB.tick(sum)) * outG.tick();
+    eqB.set(true, 220, (bass - 0.5f) * 24.f, sr); eqT.set(false, 3200, (treble - 0.5f) * 24.f, sr); eqB2.set(true, 220, (bass - 0.5f) * 24.f, sr); eqT2.set(false, 3200, (treble - 0.5f) * 24.f, sr);
+    outG.set(on ? echoVol * 1.6f : 0.f); const float og = outG.tick(), eL = eqT.tick(eqB.tick(sl * drop)) * og, eR = eqT2.tick(eqB2.tick(sr_ * drop)) * og;
     // spring
     sprG.set(on && md.spring ? revVol * 1.2f : 0.f); float sg = sprG.tick();
     float sIn = (x * 0.6f + sum * 0.4f) + kick * (rng.next()) * 0.8f; kick *= 0.9985f;
@@ -67,31 +67,32 @@ struct SpaceTape {
       sL = cl * sg; sR = cr * sg; sprLvl = maxf(sprLvl * 0.9995f, absf(sL));
     } else { cL.push(0); cR.push(0); }
     // stereo: head 1 left, head 2 right, head 3 centre
-    float l = e * 0.9f, r = e * 0.9f; (void)headLvl;
+    const float l = eL * 0.9f, r = eR * 0.9f;
     outL += l + sL; outR += r + sR;
   }
 };
 
-// ================================================================ COSMOS (8-line FDN hall)
+// ================================================================ COSMOS (stereo hall: diffusers a side, eight long lines that all move)
 struct Cosmos {
-  static constexpr int N = 1 << 16; Delay<N> d[8]; float len[8], g[8]; OnePole damp[8]; Delay<1 << 16> pre; float sr = 48000; float size = .79f, dampV = .47f, preV = .24f, vol = .72f;
-  float apB[2][2600]; Allpass ap[2]; float lph = 0; Smooth sz; float lastSize = -1, lastDamp = -1;
-  void init(float r) { sr = r; static const float base[8] = {29.7f, 37.1f, 41.1f, 43.7f, 50.3f, 57.1f, 63.7f, 71.3f};
-    for (int i = 0; i < 8; i++) { len[i] = base[i]; g[i] = 0.8f; }
-    for (int i = 0; i < 2; i++) { for (int j = 0; j < 2600; j++) apB[i][j] = 0; ap[i].buf = apB[i]; ap[i].n = maxi(1, mini(2599, (int)((i ? 12.7f : 4.7f) * sr / 1000.f))); ap[i].g = 0.65f; }
-    sz.time(0.8f, sr); sz.snap(size); update(); }
-  void update() { float sc = 1.f + sz.v * 2.3f, rt = 1.2f + sz.v * 12.f, fc = 1800.f * powf_(6.7f, 1.f - dampV);
-    for (int i = 0; i < 8; i++) { float dl = len[i] * sc / 1000.f; g[i] = minf(0.97f, powf_(10.f, -3.f * dl / rt)); damp[i].setLP(fc, sr); } }
-  inline void process(float in, float& oL, float& oR, int i0) {
-    sz.set(size); float s = sz.tick(); if ((i0 & 63) == 0 && (absf(s - lastSize) > 1e-4f || dampV != lastDamp)) { lastSize = s; lastDamp = dampV; update(); }
-    pre.push(in); float x = pre.read(1.f + preV * 0.25f * sr); x = ap[1].tick(ap[0].tick(x));
-    lph += 0.11f / sr; lph -= floorf_(lph); float sc = 1.f + s * 2.3f;
-    float o[8], sum = 0;
-    for (int i = 0; i < 8; i++) { float m = (i == 0 ? sinp(lph) : i == 3 ? cosp(lph) : 0.f) * 0.0008f * sr; o[i] = damp[i].lp(d[i].read(len[i] * sc * sr / 1000.f + m)); sum += o[i]; }
-    float h = sum * 0.25f;   // Householder: y = x - 2/N * sum
-    for (int i = 0; i < 8; i++) d[i].push(x * 0.35f + (o[i] - h) * g[i]);
-    float l = o[0] - o[2] + o[4] - o[6], r = o[1] - o[3] + o[5] - o[7];
-    oL += l * vol * 0.5f; oR += r * vol * 0.5f;
+  static constexpr int N = 1 << 15; Delay<N> d[8]; float g[8], hpz[8]; OnePole damp[8]; Delay<1 << 14> pre[2]; float sr = 48000; float size = .79f, dampV = .47f, preV = .24f, vol = .72f;
+  float dfB[8][1400]; Allpass df[8]; float inB[8][1400]; Allpass in[8]; float lph = 0, m[8], dm[8], hpK = .004f; Smooth sz; float lastSize = -1, lastDamp = -1; int cnt = 0;
+  static constexpr float LEN[8] = {47.3f, 53.9f, 61.1f, 67.7f, 74.3f, 82.9f, 91.7f, 101.9f};   // ms
+  float len(int i) const { return LEN[i] * (.55f + sz.v * 1.45f) * .001f * sr; }
+  void ap(Allpass& a, float* b, float ms, float gg) { for (int j = 0; j < 1400; j++) b[j] = 0; a.buf = b; a.i = 0; a.n = clampi((int)(ms * sr / 1000.f), 1, 1399); a.g = gg; }
+  void init(float r) { sr = r; static const float DM[8] = {4.77f, 3.59f, 12.73f, 9.31f, 5.11f, 3.87f, 13.29f, 8.83f}, IM[8] = {7.1f, 8.3f, 9.7f, 10.9f, 6.7f, 12.1f, 11.3f, 7.9f};
+    for (int i = 0; i < 8; i++) { ap(df[i], dfB[i], DM[i], (i & 3) < 2 ? .72f : .62f); ap(in[i], inB[i], IM[i], .5f); g[i] = .8f; hpz[i] = 0; m[i] = dm[i] = 0; d[i].clear(); }
+    hpK = onem(TAU * 55.f / sr); sz.time(1.2f, sr); sz.snap(size); update(); }
+  void update() { const float rt = 1.4f * powf_(13.f, sz.v), fc = 1500.f * powf_(7.f, 1.f - dampV); for (int i = 0; i < 8; i++) { g[i] = minf(.985f, powf_(10.f, -3.f * (len(i) / sr + .009f) / rt)); damp[i].setLP(fc, sr); } }
+  inline void process(float iL, float iR, float& oL, float& oR) {
+    sz.set(size); sz.tick();
+    if ((cnt++ & 63) == 0) { if (absf(sz.v - lastSize) > 1e-4f || dampV != lastDamp) { lastSize = sz.v; lastDamp = dampV; update(); }
+      lph += 64.f * .083f / sr; lph -= floorf_(lph); for (int i = 0; i < 8; i++) { const float t = len(i) + (sinp(lph * (1.f + .37f * (i & 3)) + i * .125f)) * .00042f * sr; if (m[i] < 1.f) m[i] = t; dm[i] = (t - m[i]) * (1.f / 64.f); } }
+    pre[0].push(iL); pre[1].push(iR); const float pd = 1.f + preV * .24f * sr; float x = pre[0].read(pd), y = pre[1].read(pd);
+    for (int i = 0; i < 4; i++) { x = df[i].tick(x); y = df[i + 4].tick(y); }
+    float o[8]; for (int i = 0; i < 8; i++) { m[i] += dm[i]; float v = damp[i].lp(in[i].tick(d[i].read(m[i]))); hpz[i] += (v - hpz[i]) * hpK; o[i] = (v - hpz[i]); }
+    float t[8]; for (int i = 0; i < 4; i++) { t[i] = o[i] + o[i + 4]; t[i + 4] = o[i] - o[i + 4]; } float u[8]; for (int i = 0; i < 8; i += 4) for (int k = 0; k < 2; k++) { u[i + k] = t[i + k] + t[i + k + 2]; u[i + k + 2] = t[i + k] - t[i + k + 2]; }
+    for (int i = 0; i < 8; i += 2) { const float a = (u[i] + u[i + 1]) * .35355f, b = (u[i] - u[i + 1]) * .35355f; d[i].push(a * g[i] + ((i & 2) ? y : x) * .42f); d[i + 1].push(b * g[i + 1] + ((i & 2) ? -x : y) * .42f); }
+    oL += (o[0] - o[3] + o[4] + o[7] * .7f) * vol * .42f; oR += (o[1] + o[2] - o[5] + o[6] * .7f) * vol * .42f;
   }
 };
 

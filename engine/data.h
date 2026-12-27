@@ -20,8 +20,20 @@ static const TrackDef TRACKS[8] = {{"DRUMS", K_DRUM, 36, 0, 127}, {"BASS", K_SYN
   {"BELLS", K_SYNTH, 72, 52, 98}, {"LEAD", K_SYNTH, 72, 48, 93}, {"TEXTURE", K_TEX, 48, 0, 127}, {"INPUT", K_INPUT, 60, 0, 127}};
 static const int RATE_STEPS[5] = {16, 8, 4, 2, 1};
 
+// ---- tunings: cents away from the piano for the twelve notes above the key. Slow chords change completely with them
+struct Tuning { const char* name; const char* desc; float c[12]; float stretch; };
+static const Tuning TUNINGS[] = {
+  {"PIANO", "the usual twelve", {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0},
+  {"PURE", "chords that stand still", {0, 11.7f, 3.9f, 15.6f, -13.7f, -2.f, -9.8f, 2.f, 13.7f, -15.6f, -3.9f, -11.7f}, 0},
+  {"SEVENTH", "sweet and strange sevenths", {0, 5, 3.9f, -33.1f, -13.7f, -2.f, -17.5f, 2.f, 13.7f, -15.6f, -31.2f, -11.7f}, 0},
+  {"ISLANDS", "five wide steps, far away", {0, 20, 28, 34, -18, -14, 0, 14, 22, 8, -28, -10}, 4},
+  {"OLD PIANO", "nobody tuned it for years", {0, -7, 6, -11, 4, 9, -5, 3, -9, 7, -13, 5}, 5},
+  {"DUST", "every note a little lost", {0, 18, -14, 9, -22, 12, -8, 6, 20, -17, 14, -11}, -3},
+  {"NARROW", "octaves that lean in", {0, 0, 2, -4, -6, 3, 0, 1, 5, -5, -3, -6}, -9}};
+constexpr int NTUNE = 7;
+
 // ---- synth patches: every value 0..127 (same data as the web prototype and the FM-1)
-enum Eng { E_PAD, E_CHOIR, E_FM, E_BASS, E_LEAD, E_BOWED };
+enum Eng { E_PAD, E_CHOIR, E_FM, E_BASS, E_LEAD, E_BOWED, E_GLASS, E_CLOUD, E_COUNT };   // E_FM is the struck engine since version 3
 enum PF { PF_ENG, PF_W1, PF_W2, PF_DET, PF_MIX, PF_UNI, PF_SUB, PF_NOISE, PF_CUT, PF_RES, PF_ENV, PF_A, PF_D, PF_S, PF_R, PF_FA, PF_FD, PF_WARBLE, PF_VIB,
   PF_RATIO, PF_INDEX, PF_IDEC, PF_VOWEL, PF_GLIDE, PF_DRIVE, PF_LVL, PF_SPREAD, PF_OCT, PF_PWM, PF_CHORUS, PF_COUNT };
 static const char* PF_NAMES[PF_COUNT] = {"eng", "w1", "w2", "det", "mix", "uni", "sub", "noise", "cut", "res", "env", "a", "d", "s", "r", "fa", "fd", "warble", "vib",
@@ -33,66 +45,75 @@ static const float BOW_SETS[4][3] = {{1.f, 2.f, 3.f}, {1.f, 2.76f, 5.4f}, {1.f, 
 static const float VOWELS[5][3] = {{800, 1150, 2900}, {400, 1600, 2700}, {270, 2290, 3010}, {450, 800, 2830}, {325, 700, 2530}};
 
 // name|cat|engine|values  (oct is stored +64)
-static const char* PRESET_SRC[] = {
-  // pads, warm and floating
-  "Polar Dawn|PAD|pad|w1=0 w2=0 det=26 uni=2 cut=58 res=18 env=22 a=92 d=90 s=110 r=98 fa=96 fd=100 warble=44 vib=6",
-  "Gossamer Saw|PAD|pad|w1=0 w2=0 det=34 uni=2 cut=50 res=24 env=46 a=86 d=104 s=96 r=100 fa=104 fd=110 warble=52 chorus=90",
-  "Tidal Glass|PAD|pad|w1=1 w2=2 det=14 cut=66 res=34 env=40 a=80 d=96 s=90 r=96 fa=90 fd=104 warble=36 noise=8",
-  "Velvet Orbit|PAD|pad|w1=0 w2=3 det=34 uni=2 cut=52 res=10 env=16 a=98 s=120 r=104 warble=52 spread=100",
-  "Pulse Width Dream|PAD|pad|w1=4 w2=4 det=18 pwm=90 cut=62 res=20 env=30 a=84 s=110 r=100 warble=40 chorus=100",
-  "Analog Strings|PAD|pad|w1=0 w2=0 det=40 uni=2 cut=74 res=6 env=10 a=76 s=118 r=92 warble=30 vib=12 chorus=110",
-  "Cold Plateau|PAD|pad|w1=2 w2=2 det=40 cut=74 res=44 env=36 a=88 s=100 r=100 fa=104 fd=110 warble=30 noise=14",
-  "Amber Fog|PAD|pad|w1=0 w2=1 det=18 uni=2 cut=44 res=26 env=30 a=100 s=118 r=108 warble=60 drive=30",
-  "Low Sun|PAD|pad|w1=1 w2=1 det=22 cut=40 res=12 env=12 a=96 s=124 r=106 sub=50 warble=40 oct=63",
-  "Saturn Hum|PAD|pad|w1=0 w2=0 det=8 cut=34 res=60 env=18 a=104 s=127 r=110 sub=70 warble=20 drive=46 oct=63",
-  "Weightless|PAD|pad|w1=3 w2=2 det=30 cut=90 res=0 env=0 a=104 s=127 r=112 warble=24 vib=14 spread=110",
-  "Paper Moon|PAD|pad|w1=2 w2=1 det=52 cut=56 res=22 env=26 a=70 d=84 s=80 r=90 warble=74 drive=22 noise=20",
-  "Static Bloom|PAD|pad|w1=0 w2=1 det=60 uni=3 cut=62 res=48 env=50 a=94 d=104 s=70 r=104 fa=110 fd=116 warble=50 noise=30",
-  "Distant Horn|PAD|pad|w1=0 w2=4 pwm=50 det=12 cut=38 res=14 env=28 a=90 s=110 r=100 warble=34 drive=20",
-  // choirs and breath
-  "Breath of Io|CHOIR|choir|w1=0 det=20 uni=2 vowel=20 a=96 s=120 r=104 warble=36 noise=30 cut=96",
-  "Choir of Tides|CHOIR|choir|w1=0 det=26 uni=2 vowel=4 a=88 s=118 r=104 warble=40 vib=30 noise=24 cut=104 chorus=80",
-  "Hollow Choir|CHOIR|choir|w1=0 det=32 uni=3 vowel=92 a=92 s=120 r=100 warble=30 noise=14 cut=88",
-  "Ghost Vowel|CHOIR|choir|w1=1 det=12 vowel=60 a=104 s=110 r=110 warble=64 noise=44 cut=80",
-  "Cathedral Air|CHOIR|choir|w1=0 det=40 uni=3 vowel=110 a=100 s=124 r=112 warble=20 noise=20 cut=100 spread=110",
-  "Cathedral Drone|CHOIR|choir|w1=0 det=10 vowel=100 a=110 s=127 r=116 warble=16 noise=10 cut=70 sub=40 oct=63",
-  "Whisper Field|CHOIR|choir|w1=2 det=24 vowel=40 a=90 s=100 r=106 warble=44 noise=80 cut=110",
-  // bells, keys, metal (FM)
-  "Glass Bell|BELL|fm|ratio=70 index=60 idec=70 a=0 d=96 s=0 r=96 warble=16 lvl=92 cut=112",
-  "Music Box|BELL|fm|ratio=40 index=46 idec=50 a=0 d=84 s=0 r=84 warble=30 lvl=96 cut=112",
-  "Heliotrope|BELL|fm|ratio=16 index=56 idec=46 a=0 d=80 s=10 r=80 warble=24 lvl=100 cut=120 chorus=70",
-  "Satellite|BELL|fm|ratio=100 index=80 idec=60 a=0 d=100 s=10 r=100 warble=10 lvl=80 cut=112",
-  "Ice Marimba|BELL|fm|ratio=52 index=54 idec=34 a=0 d=66 s=0 r=66 warble=8 lvl=104 cut=112",
-  "Tin Gamelan|BELL|fm|ratio=88 index=70 idec=64 a=0 d=92 s=0 r=92 warble=22 lvl=90 cut=112",
-  "Tape Piano|BELL|fm|ratio=8 index=44 idec=58 a=0 d=96 s=30 r=88 warble=60 vib=6 lvl=100 cut=100 chorus=60",
-  "Electric Haze|BELL|fm|ratio=20 index=36 idec=56 a=4 d=92 s=50 r=84 warble=40 vib=8 lvl=96 cut=112",
-  "Prepared Piano|BELL|fm|ratio=82 index=62 idec=30 a=0 d=74 s=0 r=70 warble=12 lvl=100 cut=100",
-  "Clockwork|BELL|fm|ratio=112 index=90 idec=20 a=0 d=48 s=0 r=48 warble=4 lvl=92 cut=112",
-  "Singing Bowl|BELL|fm|ratio=76 index=30 idec=100 a=20 d=110 s=40 r=112 warble=30 vib=12 lvl=84 cut=112",
-  "Comet Pluck|BELL|fm|ratio=30 index=70 idec=30 a=0 d=70 s=0 r=76 warble=26 lvl=100 cut=112",
-  "Iron Bell|BELL|fm|ratio=94 index=48 idec=96 a=0 d=112 s=0 r=112 warble=14 lvl=86 cut=100",
-  // bowed / resonant metal (the darker, grey textures)
-  "Rusted Bowl|METAL|bowed|ratio=40 noise=90 cut=90 res=100 a=100 s=120 r=110 warble=24 lvl=96",
-  "Hollow Metal|METAL|bowed|ratio=90 noise=80 cut=80 res=110 a=90 s=110 r=112 warble=30 lvl=96",
-  "Grey Water|METAL|bowed|ratio=110 noise=110 cut=70 res=90 a=110 s=127 r=116 warble=50 lvl=96",
-  "Glass Harmonica|METAL|bowed|ratio=4 noise=60 cut=110 res=116 a=80 s=120 r=104 warble=20 vib=16 lvl=100",
-  // basses
-  "Deep Field|BASS|bass|w1=0 sub=80 cut=40 res=30 env=40 a=6 d=76 s=70 r=60 fa=0 fd=64 glide=20 drive=20",
-  "Rubber Ball|BASS|bass|w1=3 sub=60 cut=60 res=40 env=70 a=0 d=60 s=60 r=50 fd=40 glide=60 drive=30",
-  "Rubber Moon|BASS|bass|w1=1 sub=60 cut=34 res=64 env=64 a=2 d=60 s=40 r=50 fd=54 glide=30 drive=34",
-  "Sub Gravity|BASS|bass|w1=3 sub=110 cut=60 res=0 env=0 a=20 d=90 s=110 r=80 glide=40",
-  "Acid Dust|BASS|bass|w1=0 sub=10 cut=30 res=104 env=90 a=0 d=50 s=20 r=40 fd=46 glide=50 drive=56",
-  "Warm Pulse|BASS|bass|w1=4 pwm=60 sub=70 cut=46 res=20 env=30 a=10 d=80 s=90 r=70 fd=80 glide=10 drive=14",
-  // leads and arps
-  "Lonely Probe|LEAD|lead|w1=2 w2=3 det=10 cut=76 res=20 env=30 a=30 d=80 s=90 r=86 warble=40 vib=30 glide=30",
-  "Ice Bubble|LEAD|lead|w1=4 w2=3 pwm=40 det=6 cut=40 res=100 env=90 a=0 d=50 s=0 r=60 fd=40 warble=20 lvl=96",
-  "Heliosphere Arp|LEAD|lead|w1=4 w2=0 pwm=70 det=12 cut=70 res=40 env=50 a=0 d=64 s=20 r=70 fd=56 warble=24 chorus=80",
-  "Pulsewidth|LEAD|lead|w1=4 w2=4 pwm=110 det=8 cut=80 res=16 env=20 a=12 d=80 s=90 r=80 warble=30 vib=18",
-  "Wobble Lead|LEAD|lead|w1=0 w2=1 det=16 cut=60 res=40 env=40 a=20 d=70 s=80 r=80 warble=90 vib=20 glide=40",
-  "Sine Flute|LEAD|lead|w1=3 w2=2 det=6 cut=100 res=0 env=0 a=44 s=110 r=84 warble=30 vib=40 noise=24 glide=20",
-  "Thin Signal|LEAD|lead|w1=1 w2=1 det=4 cut=84 res=30 env=20 a=10 d=60 s=60 r=70 warble=20 vib=16",
-  "Dream Saw|LEAD|lead|w1=0 w2=0 det=30 uni=2 cut=64 res=30 env=36 a=40 s=100 r=90 warble=54 vib=10 glide=24",
-  "Square Kid|LEAD|lead|w1=1 w2=3 det=8 cut=70 res=10 env=24 a=6 d=64 s=70 r=64 warble=30 vib=22",
+static const char* PRESET_SRC[] = {   // version 3: sixty sounds, named after places and hours in Yucatan
+  // pad
+  "Cenote|PAD|pad|w1=2 w2=0 mix=54 det=34 uni=2 cut=46 res=14 env=12 a=98 d=104 s=112 r=106 fa=104 fd=112 warble=44 spread=110 sub=26 noise=10 lvl=33 chorus=0",
+  "Sisal|PAD|pad|w1=0 w2=0 mix=80 det=52 uni=2 cut=50 res=10 env=20 a=92 d=100 s=104 r=102 fa=100 fd=108 warble=50 spread=120 noise=8 lvl=43 chorus=0",
+  "Limestone|PAD|pad|w1=1 w2=2 mix=70 det=26 uni=1 cut=42 res=22 env=10 a=100 d=104 s=116 r=108 warble=36 spread=96 noise=16 lvl=19 chorus=0",
+  "Celestun|PAD|pad|w1=4 w2=0 mix=60 pwm=70 det=40 uni=2 cut=56 res=8 env=16 a=96 s=108 r=106 fa=104 fd=112 warble=40 spread=120 lvl=24 chorus=0",
+  "Long Afternoon|PAD|pad|w1=0 w2=2 mix=70 det=70 uni=2 cut=44 res=18 env=26 a=104 d=112 s=100 r=110 fa=112 fd=118 warble=74 spread=116 drive=12 lvl=40 chorus=0",
+  "Hammock|PAD|pad|w1=3 w2=2 mix=70 det=60 uni=2 cut=66 res=0 env=0 a=98 s=118 r=106 warble=86 spread=104 noise=12 lvl=25 chorus=0",
+  "Norte|PAD|pad|w1=2 w2=2 mix=60 det=44 uni=2 cut=60 res=40 env=30 a=106 d=110 s=96 r=112 fa=112 fd=116 warble=60 spread=127 noise=46 lvl=36 chorus=0",
+  "Pink Salt|PAD|pad|w1=0 w2=4 mix=64 pwm=90 det=36 uni=2 cut=62 res=6 env=8 a=88 s=112 r=100 warble=34 spread=127 chorus=40 lvl=30",
+  "Old Hacienda|PAD|pad|w1=0 w2=1 mix=50 det=58 uni=2 cut=38 res=30 env=24 a=90 d=104 s=100 r=104 fa=96 fd=108 warble=90 spread=90 drive=30 noise=24 lvl=26 chorus=0",
+  "Low Ceiba|PAD|pad|w1=2 w2=0 mix=44 det=24 uni=2 cut=34 res=12 env=6 a=104 s=124 r=112 sub=60 warble=30 spread=80 oct=63 lvl=43 chorus=0",
+  // choir
+  "Night Chapel|CHOIR|choir|w1=0 w2=0 mix=80 det=60 uni=2 vowel=102 a=98 s=120 r=108 warble=40 noise=26 cut=88 spread=120 lvl=25 chorus=0",
+  "Copal|CHOIR|choir|w1=0 w2=2 mix=70 det=50 uni=2 vowel=88 a=104 s=118 r=112 warble=60 noise=60 cut=80 spread=127 lvl=27 chorus=0",
+  "Far Choir|CHOIR|choir|w1=0 w2=0 mix=80 det=76 uni=2 vowel=14 a=100 s=116 r=110 warble=50 noise=20 cut=74 spread=127 lvl=30 chorus=0",
+  "Under Water|CHOIR|choir|w1=4 w2=0 mix=70 pwm=60 det=40 uni=2 vowel=116 a=96 s=120 r=108 warble=90 noise=30 cut=60 spread=104 chorus=60 lvl=8",
+  "Sleepers|CHOIR|choir|w1=2 w2=0 mix=40 det=30 uni=1 vowel=96 a=92 s=110 r=104 warble=54 noise=90 cut=84 spread=110 lvl=31 chorus=0",
+  "Empty Church|CHOIR|choir|w1=0 w2=0 mix=80 det=44 uni=2 vowel=110 a=110 s=127 r=116 warble=24 noise=16 cut=70 sub=30 spread=110 oct=63 lvl=27 chorus=0",
+  // glass
+  "Still Water|GLASS|glass|ratio=0 index=40 det=30 cut=84 a=100 s=127 r=108 warble=40 spread=90 lvl=34 chorus=0",
+  "Morning Glass|GLASS|glass|ratio=50 index=58 det=40 cut=92 a=94 s=127 r=104 warble=56 spread=110 noise=8 lvl=29 chorus=0",
+  "Seventh Light|GLASS|glass|ratio=70 index=56 det=26 cut=88 a=102 s=127 r=110 warble=44 spread=110 lvl=34 chorus=0",
+  "Ria|GLASS|glass|ratio=0 index=74 det=50 cut=76 a=96 s=127 r=106 warble=80 spread=120 noise=20 lvl=31 chorus=0",
+  "Stalactite|GLASS|glass|ratio=26 index=60 det=22 cut=86 a=92 s=127 r=108 warble=36 spread=110 lvl=31 chorus=0",
+  "Slow Halo|GLASS|glass|ratio=90 index=60 det=70 cut=80 a=108 s=127 r=114 warble=60 spread=127 noise=12 lvl=38 chorus=0",
+  "Underground River|GLASS|glass|ratio=90 index=50 det=60 cut=56 a=106 s=127 r=114 warble=90 spread=104 noise=40 oct=63 lvl=53 chorus=0",
+  "White Noon|GLASS|glass|ratio=116 index=76 det=36 cut=98 a=98 s=127 r=106 warble=50 spread=120 noise=16 lvl=28 chorus=0",
+  // bell
+  "Felt Bell|BELL|struck|ratio=0 index=50 idec=70 det=40 a=0 d=104 r=110 noise=10 spread=90 lvl=26 chorus=0",
+  "Rain on Tile|BELL|struck|ratio=13 index=44 idec=40 det=50 a=0 d=92 r=100 noise=30 spread=120 lvl=42 chorus=0",
+  "Church at Six|BELL|struck|ratio=26 index=66 idec=80 det=60 a=6 d=116 r=118 noise=6 spread=110 oct=63 lvl=23 chorus=0",
+  "Singing Cup|BELL|struck|ratio=39 index=50 idec=90 det=70 a=62 d=114 r=114 noise=0 spread=127 lvl=28 chorus=0",
+  "Wood Bar|BELL|struck|ratio=52 index=60 idec=50 det=16 a=0 d=84 r=96 noise=36 spread=80 lvl=59 chorus=0",
+  "Small Gong|BELL|struck|ratio=64 index=66 idec=64 det=80 a=20 d=112 r=114 noise=20 spread=127 oct=63 lvl=21 chorus=0",
+  "Music Box|BELL|struck|ratio=77 index=62 idec=60 det=24 a=0 d=98 r=106 noise=14 spread=100 lvl=28 chorus=0",
+  "Old Piano|BELL|struck|ratio=90 index=56 idec=54 det=60 a=2 d=102 r=98 noise=40 spread=90 lvl=28 chorus=0",
+  "Broken Bell|BELL|struck|ratio=103 index=64 idec=60 det=90 a=0 d=104 r=108 noise=16 spread=127 lvl=29 chorus=0",
+  "Seventh Cup|BELL|struck|ratio=116 index=54 idec=74 det=34 a=4 d=106 r=110 noise=8 spread=110 lvl=23 chorus=0",
+  // metal
+  "Bowed Rail|METAL|bowed|ratio=40 noise=70 cut=78 res=84 a=104 s=120 r=112 warble=40 lvl=56 chorus=0",
+  "Water Tank|METAL|bowed|ratio=90 noise=60 cut=62 res=100 a=108 s=124 r=116 warble=60 oct=63 lvl=80 chorus=0",
+  "Grey Wire|METAL|bowed|ratio=110 noise=90 cut=74 res=70 a=106 s=127 r=114 warble=50 lvl=54 chorus=0",
+  "Glass Rim|METAL|bowed|ratio=4 noise=46 cut=96 res=116 a=94 s=120 r=106 warble=30 lvl=57 chorus=0",
+  "Windmill|METAL|bowed|ratio=70 noise=110 cut=60 res=56 a=100 s=120 r=112 warble=90 lvl=55 chorus=0",
+  "Rust Coast|METAL|bowed|ratio=100 noise=100 cut=54 res=90 a=112 s=127 r=118 warble=70 oct=63 lvl=103 chorus=0",
+  // cloud
+  "Fireflies|CLOUD|cloud|index=110 idec=30 det=30 cut=100 a=80 s=127 r=104 lvl=35 chorus=0",
+  "Pollen|CLOUD|cloud|index=70 idec=60 det=50 cut=84 a=92 s=127 r=106 lvl=32 chorus=0",
+  "Swarm|CLOUD|cloud|index=40 idec=84 det=127 cut=72 a=98 s=127 r=108 lvl=29 chorus=0",
+  "Soft Rain|CLOUD|cloud|index=127 idec=8 det=20 cut=94 a=70 s=127 r=100 lvl=36 chorus=0",
+  "Heat Haze|CLOUD|cloud|index=20 idec=110 det=90 cut=66 a=104 s=127 r=112 lvl=24 chorus=0",
+  "Star Dust|CLOUD|cloud|index=127 idec=50 det=10 cut=110 a=88 s=127 r=108 lvl=32 chorus=0",
+  // bass
+  "Deep Well|BASS|bass|w1=3 sub=90 cut=60 res=0 env=0 a=60 d=90 s=116 r=92 glide=30 warble=20 lvl=31 chorus=0",
+  "Bare Foot|BASS|bass|w1=2 sub=70 cut=48 res=10 env=30 a=8 d=88 s=70 r=74 fd=70 glide=12 warble=16 lvl=55 chorus=0",
+  "Ground Hum|BASS|bass|w1=0 sub=60 cut=26 res=20 env=6 a=84 s=127 r=104 warble=30 lvl=62 chorus=0",
+  "Soft Thumb|BASS|bass|w1=2 sub=50 cut=42 res=16 env=54 a=2 d=78 s=40 r=66 fd=60 warble=12 lvl=104 chorus=0",
+  "Slow Engine|BASS|bass|w1=4 pwm=70 sub=60 cut=32 res=24 env=14 a=70 s=120 r=98 warble=50 lvl=29 chorus=0",
+  "Old Fridge|BASS|bass|w1=1 sub=30 cut=30 res=40 env=10 a=90 s=127 r=108 warble=70 noise=30 lvl=28 chorus=0",
+  // lead
+  "Sine Bird|LEAD|lead|w1=3 w2=3 mix=30 det=8 cut=100 res=0 env=0 a=56 s=112 r=92 warble=30 vib=36 noise=16 glide=30 spread=40 lvl=37 chorus=0",
+  "Thin Voice|LEAD|lead|w1=4 w2=2 mix=50 pwm=50 det=10 cut=70 res=20 env=16 a=60 s=104 r=94 warble=50 vib=40 glide=34 spread=50 lvl=32 chorus=0",
+  "Toy Reed|LEAD|lead|w1=1 w2=1 mix=40 det=12 cut=56 res=24 env=26 a=30 d=84 s=90 r=84 fd=70 warble=70 vib=20 glide=10 spread=50 lvl=33 chorus=0",
+  "Far Horn|LEAD|lead|w1=0 w2=2 mix=50 det=14 cut=42 res=10 env=36 a=74 d=96 s=96 r=100 fa=80 fd=100 warble=44 vib=24 glide=20 spread=40 lvl=54 chorus=0",
+  "Tape Flute|LEAD|lead|w1=2 w2=3 mix=60 det=16 cut=76 res=0 env=8 a=48 s=108 r=90 warble=96 vib=26 noise=50 glide=26 spread=50 lvl=44 chorus=0",
+  "Lonely Valve|LEAD|lead|w1=0 w2=4 mix=40 pwm=40 det=20 cut=50 res=34 env=24 a=52 d=90 s=92 r=96 fd=90 warble=60 vib=30 drive=34 glide=40 spread=44 lvl=51 chorus=0",
+  "Warm Whistle|LEAD|lead|w1=3 w2=2 mix=24 det=6 cut=90 a=66 s=118 r=96 warble=40 vib=54 noise=8 glide=60 spread=30 lvl=42 chorus=0",
+  "Dusk Line|LEAD|lead|w1=2 w2=0 mix=36 det=24 cut=60 res=12 env=20 a=44 d=96 s=80 r=98 fa=60 fd=96 warble=50 vib=18 spread=70 chorus=40 lvl=82",
 };
 constexpr int NPRESETS = sizeof(PRESET_SRC) / sizeof(PRESET_SRC[0]);
 
@@ -100,33 +121,33 @@ constexpr int NPRESETS = sizeof(PRESET_SRC) / sizeof(PRESET_SRC[0]);
 static const char* DRUM_NAMES[11] = {"KICK", "SNARE", "HAT", "OPEN HAT", "CLAP", "RIM", "TOM", "CLANK", "SHAKER", "BLIP", "COWBELL"};
 struct Kit { const char* name; const char* desc; uint8_t kp, kd, kc, st, sn, ht, crunch, lp, tone, metal; };
 static const Kit KITS[] = {
-  {"DUST", "lo-fi box, soft and crunchy", 52, 52, 30, 60, 70, 90, 70, 74, 60, 30},
-  {"VELVET", "round, deep and gentle", 44, 80, 10, 46, 54, 76, 10, 64, 40, 20},
-  {"RUST", "dark, metallic, industrial", 40, 64, 60, 70, 90, 100, 96, 86, 90, 90},
-  {"TIN", "tiny vintage rhythm box", 64, 34, 20, 80, 60, 110, 40, 100, 70, 40},
-  {"STEEL", "tight, for broken beats", 48, 60, 70, 64, 84, 100, 30, 120, 60, 60},
-  {"BOOM", "long analog boom, metallic hats", 36, 110, 20, 54, 70, 96, 20, 110, 50, 100},
-  {"GRIT", "punchy, driven, a little dirty", 50, 70, 80, 70, 100, 104, 80, 116, 70, 70}};
+  {"DUST", "an old box behind a curtain", 46, 48, 10, 50, 50, 60, 12, 46, 40, 10},
+  {"FELT", "a heart under a blanket", 36, 70, 0, 40, 40, 50, 0, 40, 30, 0},
+  {"RUST", "iron, far away", 34, 70, 16, 60, 76, 80, 14, 56, 60, 70},
+  {"TIN", "small, dry, almost nothing", 60, 30, 8, 74, 46, 90, 4, 70, 60, 20},
+  {"WOOD", "sticks and boxes", 50, 44, 20, 66, 56, 70, 4, 66, 50, 10},
+  {"STONE", "long and low", 26, 110, 4, 46, 60, 70, 4, 48, 40, 60},
+  {"PAPER", "brushes and paper", 44, 52, 14, 56, 100, 80, 6, 62, 76, 0}};
 constexpr int NKITS = 7;
 static const char* TEX_NAMES[7] = {"WIND", "RAIN", "VINYL", "TAPE HISS", "OCEAN", "RADIO", "DEEP HUM"};
 
 // ---- moods
 struct Mood { const char* id; const char* name; const char* desc; int bpmLo, bpmHi; const char* scales[3]; const char* drums; int kit, tex;
-  const char* p[5]; float dens[6]; int echoMode, echoRate, echoInt, echoWow, cosmos, chordBars; const char* bass; const char* pad; const char* bells; const char* lead; };
+  const char* p[5]; float dens[6]; int echoMode, echoRate, echoInt, echoWow, cosmos, chordBars; const char* bass; const char* pad; const char* bells; const char* lead; int tune; };
 static const Mood MOODS[] = {
-  {"drift", "DRIFT", "beatless, floating clouds", 66, 82, {"lydian", "major", "penta"}, "none", 1, 0, {"Sub Gravity", "Polar Dawn", "Breath of Io", "Glass Bell", "Sine Flute"}, {.5f, 1, .8f, .7f, .3f, 1}, 9, 76, 62, 50, 110, 4, "drone", "hold", "sparkle", "sparse"},
-  {"tidal", "TIDAL", "slow pulse, warm soft beat", 84, 98, {"dorian", "mixo", "major"}, "soft", 1, 4, {"Warm Pulse", "Velvet Orbit", "Hollow Choir", "Electric Haze", "Lonely Probe"}, {1, 1, .5f, .7f, .5f, .8f}, 8, 60, 56, 40, 90, 2, "pulse", "hold", "chime", "sparse"},
-  {"haze", "HAZE", "bright nostalgic arps, breakbeat", 100, 118, {"major", "lydian", "mixo"}, "break", 0, 3, {"Rubber Ball", "Gossamer Saw", "Choir of Tides", "Heliotrope", "Heliosphere Arp"}, {1, 1, .6f, 1, .9f, .8f}, 4, 52, 48, 50, 80, 2, "walk", "hold", "arp", "normal"},
-  {"glass", "GLASS", "music box arps and frost", 90, 112, {"major", "lydian", "penta"}, "tick", 3, 3, {"Sub Gravity", "Weightless", "Cathedral Air", "Music Box", "Ice Bubble"}, {.7f, .9f, .4f, 1, .8f, .9f}, 10, 54, 50, 30, 96, 2, "drone", "hold", "arp", "sparse"},
-  {"pulse", "PULSE", "pulse-width dreams, rubber bass", 104, 124, {"dorian", "aeolian", "mixo"}, "pulse4", 6, 3, {"Rubber Moon", "Pulse Width Dream", "Ghost Vowel", "Tape Piano", "Pulsewidth"}, {1, 1, .4f, .8f, .9f, .6f}, 3, 46, 44, 36, 76, 2, "acid", "pulse", "sparkle", "normal"},
-  {"rust", "RUST", "dark drones, clanks, machines", 70, 92, {"phrygian", "insen", "aeolian"}, "clank", 2, 6, {"Rubber Moon", "Saturn Hum", "Ghost Vowel", "Tin Gamelan", "Thin Signal"}, {.9f, 1, .6f, .6f, .3f, 1}, 11, 84, 74, 64, 120, 4, "walk", "hold", "chime", "sparse"},
-  {"breath", "BREATH", "choirs and long sighs", 60, 76, {"aeolian", "dorian", "lydian"}, "none", 1, 0, {"Sub Gravity", "Amber Fog", "Breath of Io", "Singing Bowl", "Sine Flute"}, {.6f, .9f, 1, .5f, .2f, .7f}, 9, 90, 60, 54, 120, 4, "drone", "hold", "chime", "sparse"},
-  {"lullaby", "LULLABY", "nostalgic melody, lo-fi breaks", 96, 116, {"aeolian", "dorian", "major"}, "break", 0, 3, {"Deep Field", "Paper Moon", "Hollow Choir", "Electric Haze", "Dream Saw"}, {1, 1, .4f, .7f, 1, 1}, 4, 50, 46, 56, 70, 2, "walk", "pulse", "sparkle", "normal"},
-  {"orbit", "ORBIT", "polyrhythms, braindance lite", 112, 132, {"dorian", "lydian", "mpenta"}, "idm", 4, 3, {"Acid Dust", "Tidal Glass", "Ghost Vowel", "Clockwork", "Square Kid"}, {1, .8f, .3f, 1, .7f, .5f}, 3, 44, 48, 30, 70, 2, "acid", "hold", "arp", "fast"},
-  {"abyss", "ABYSS", "deep, dark, very slow", 54, 70, {"phrygian", "harmmin", "hira"}, "pulse", 1, 6, {"Sub Gravity", "Low Sun", "Cathedral Drone", "Iron Bell", "Thin Signal"}, {1, 1, .7f, .4f, .2f, 1}, 11, 100, 70, 60, 127, 4, "drone", "hold", "chime", "sparse"},
-  {"chrome", "CHROME", "cold metal, bowed and grey", 64, 84, {"insen", "phrygian", "whole"}, "clank", 5, 5, {"Sub Gravity", "Grey Water", "Cathedral Drone", "Prepared Piano", "Distant Horn"}, {.7f, 1, .5f, .7f, .3f, 1}, 10, 80, 66, 50, 116, 4, "drone", "hold", "chime", "sparse"},
-  {"dawn", "DAWN", "bright, hopeful, sunrise", 88, 104, {"lydian", "major", "mixo"}, "soft", 3, 4, {"Warm Pulse", "Analog Strings", "Choir of Tides", "Comet Pluck", "Lonely Probe"}, {.9f, 1, .6f, .9f, .7f, .7f}, 8, 62, 52, 40, 96, 2, "pulse", "hold", "arp", "normal"},
-  {"static", "STATIC", "radio ghosts and textures", 72, 90, {"whole", "hira", "insen"}, "tick", 2, 5, {"Deep Field", "Static Bloom", "Whisper Field", "Satellite", "Wobble Lead"}, {.5f, .8f, .7f, .7f, .4f, 1}, 10, 70, 66, 70, 110, 4, "walk", "hold", "sparkle", "sparse"},
+  {"drift", "DRIFT", "beatless, one long breath", 56, 66, {"lydian", "major", "penta"}, "none", 1, 0, {"Deep Well", "Cenote", "Far Choir", "Felt Bell", "Sine Bird"}, {0.5f, 1, 0.7f, 0.6f, 0.25f, 1}, 9, 84, 58, 50, 112, 4, "drone", "hold", "chime", "sparse", 1},
+  {"tidal", "TIDAL", "slow swell with a soft heart", 62, 74, {"dorian", "mixo", "major"}, "heart", 1, 4, {"Bare Foot", "Celestun", "Night Chapel", "Old Piano", "Thin Voice"}, {1, 1, 0.5f, 0.7f, 0.4f, 0.8f}, 8, 66, 54, 40, 96, 4, "pulse", "hold", "chime", "sparse", 4},
+  {"haze", "HAZE", "a tune heard through a wall", 70, 84, {"major", "lydian", "mixo"}, "soft", 0, 3, {"Soft Thumb", "Old Hacienda", "Sleepers", "Music Box", "Dusk Line"}, {1, 1, 0.5f, 1, 0.8f, 0.8f}, 4, 58, 48, 60, 88, 4, "walk", "hold", "sparkle", "sparse", 4},
+  {"glass", "GLASS", "glass breathing on its own", 60, 76, {"major", "lydian", "penta"}, "none", 3, 3, {"Deep Well", "Morning Glass", "Copal", "Rain on Tile", "Tape Flute"}, {0.6f, 1, 0.4f, 0.9f, 0.4f, 0.9f}, 10, 60, 50, 30, 108, 4, "drone", "hold", "sparkle", "sparse", 1},
+  {"pulse", "PULSE", "the same two chords, for hours", 82, 96, {"dorian", "aeolian", "mixo"}, "heart", 6, 3, {"Slow Engine", "Pink Salt", "Copal", "Wood Bar", "Toy Reed"}, {1, 1, 0.4f, 0.8f, 0.6f, 0.6f}, 3, 52, 44, 36, 84, 4, "pulse", "pulse", "arp", "sparse", 0},
+  {"rust", "RUST", "machines left running", 58, 72, {"phrygian", "insen", "aeolian"}, "clank", 2, 6, {"Old Fridge", "Water Tank", "Under Water", "Small Gong", "Lonely Valve"}, {0.9f, 1, 0.5f, 0.6f, 0.25f, 1}, 11, 84, 70, 64, 118, 4, "drone", "hold", "chime", "sparse", 5},
+  {"breath", "BREATH", "voices without words", 52, 64, {"aeolian", "dorian", "lydian"}, "none", 1, 0, {"Deep Well", "Ria", "Night Chapel", "Singing Cup", "Sine Bird"}, {0.6f, 0.8f, 1, 0.5f, 0.2f, 0.7f}, 9, 90, 56, 54, 118, 4, "drone", "hold", "chime", "sparse", 1},
+  {"lullaby", "LULLABY", "small, close and a bit worn", 68, 82, {"major", "dorian", "aeolian"}, "none", 0, 2, {"Soft Thumb", "Hammock", "Sleepers", "Old Piano", "Warm Whistle"}, {1, 0.9f, 0.4f, 0.9f, 0.8f, 1}, 4, 54, 46, 70, 84, 2, "walk", "hold", "arp", "sparse", 4},
+  {"orbit", "ORBIT", "patterns that never line up", 78, 92, {"dorian", "lydian", "mpenta"}, "tick", 4, 3, {"Bare Foot", "Still Water", "Copal", "Wood Bar", "Toy Reed"}, {0.9f, 0.9f, 0.3f, 1, 0.5f, 0.5f}, 3, 48, 46, 30, 84, 4, "pulse", "hold", "arp", "sparse", 3},
+  {"abyss", "ABYSS", "very low, very slow", 46, 58, {"phrygian", "harmmin", "hira"}, "none", 1, 6, {"Ground Hum", "Low Ceiba", "Empty Church", "Church at Six", "Far Horn"}, {1, 1, 0.7f, 0.4f, 0.2f, 1}, 11, 100, 66, 60, 127, 4, "drone", "hold", "chime", "sparse", 2},
+  {"chrome", "CHROME", "cold metal, no people", 54, 68, {"insen", "phrygian", "whole"}, "none", 5, 5, {"Ground Hum", "Grey Wire", "Bowed Rail", "Broken Bell", "Lonely Valve"}, {0.7f, 1, 0.6f, 0.6f, 0.2f, 1}, 10, 80, 62, 50, 120, 4, "drone", "hold", "chime", "sparse", 3},
+  {"dawn", "DAWN", "light coming in", 62, 76, {"lydian", "major", "mixo"}, "none", 3, 4, {"Deep Well", "Sisal", "Morning Glass", "Felt Bell", "Warm Whistle"}, {0.8f, 1, 0.7f, 0.8f, 0.5f, 0.7f}, 8, 66, 52, 40, 104, 4, "drone", "hold", "sparkle", "sparse", 1},
+  {"static", "STATIC", "fireflies and radio", 56, 70, {"whole", "hira", "insen"}, "none", 2, 5, {"Old Fridge", "Slow Halo", "Fireflies", "Seventh Cup", "Tape Flute"}, {0.5f, 0.8f, 1, 0.7f, 0.3f, 1}, 10, 74, 62, 70, 114, 4, "drone", "hold", "sparkle", "sparse", 2},
 };
 constexpr int NMOODS = sizeof(MOODS) / sizeof(MOODS[0]);
 
@@ -158,7 +179,7 @@ enum Param {
   // 8 FX + SCENE
   P_FX_TYPE, P_FX_X, P_FX_Y, P_FX_ON, P_SCENE, P_MOOD, P_CHAOS, P_SWING,
   // not in banks (still automatable)
-  P_MASTER, P_ST_SYNC, P_ST_DIV, P_ST_FREEZE, P_IN_FILTER, P_IN_RES, P_IN_DRIVE, P_IN_MOTION, P_TRACK, P_KEYMODE,
+  P_MASTER, P_ST_SYNC, P_ST_DIV, P_ST_FREEZE, P_IN_FILTER, P_IN_RES, P_IN_DRIVE, P_IN_MOTION, P_TRACK, P_KEYMODE, P_TUNING,
   P_COUNT
 };
 struct ParamMeta { const char* name; float def; int steps; };   // def 0..1, steps>0 = stepped
@@ -171,7 +192,7 @@ static const ParamMeta PARAMS[P_COUNT] = {
   {"Drums Cosmos", .16f, 0}, {"Bass Cosmos", .16f, 0}, {"Pad Cosmos", .55f, 0}, {"Voice Cosmos", .63f, 0}, {"Bells Cosmos", .55f, 0}, {"Lead Cosmos", .47f, 0}, {"Texture Cosmos", .47f, 0}, {"Input Cosmos", .39f, 0},
   {"Cutoff", .5f, 0}, {"Resonance", .5f, 0}, {"Attack", .5f, 0}, {"Release", .5f, 0}, {"Warble", .5f, 0}, {"Drive", .5f, 0}, {"Level", .5f, 0}, {"Filter Env", .5f, 0},
   {"FX Type", 0, NFX}, {"FX X", .5f, 0}, {"FX Y", .5f, 0}, {"FX On", 0, 2}, {"Scene", 0, 8}, {"Mood", 1.f / (NMOODS - 1), NMOODS}, {"Chaos", .31f, 0}, {"Swing", 0, 0},
-  {"Master", .8f, 0}, {"Tape Sync", 0, 2}, {"Tape Division", 4 / 7.f, 8}, {"Tape Freeze", 0, 2}, {"Input Filter", 1, 0}, {"Input Reso", .1f, 0}, {"Input Drive", .1f, 0}, {"Input Motion", 0, 0}, {"Track", 2 / 7.f, 8}, {"Key Follow", 1, 3},
+  {"Master", .8f, 0}, {"Tape Sync", 0, 2}, {"Tape Division", 4 / 7.f, 8}, {"Tape Freeze", 0, 2}, {"Input Filter", 1, 0}, {"Input Reso", .1f, 0}, {"Input Drive", .1f, 0}, {"Input Motion", 0, 0}, {"Track", 2 / 7.f, 8}, {"Key Follow", 1, 3}, {"Tuning", 0, NTUNE},
 };
 
 } // namespace andro

@@ -1,4 +1,12 @@
-**ANDROMEDA 1.1 · a native Vibe for VIBE FM.** New in 1.1: the original ANDROMEDA look (night ink, umber, amber), the VISION on the screen and the stage – Chladni cymatics, harmonograph, attractor – and the Space Tape as on the FM-1.
+**ANDROMEDA 2.0 · a native Vibe for VIBE FM: a new instrument inside.** Every sound was made again.
+
+- **Sixty new sounds**, in stereo: warm pads, voices, glass, struck bells and pianos, bowed metal, grain clouds, bass and single lines, each with slow drift of its own.
+- **The map of sounds** on the stage: dark to light, struck to standing. The five parts are a constellation: drag one of its stars to another and the part changes while it plays. SHOW THE VISION brings the figures back. The SOUND page shows a small one.
+- **A new hall** (Cosmos), stereo and much longer, and a tape echo spread over left and right.
+- **Seven tunings:** piano, pure, seventh, islands, old piano, dust, narrow (Editor: Tuning).
+- **Thirteen moods written again:** slower, emptier, most of them without drums.
+
+A project saved with 1.x opens with its notes; its sounds were made for the old engine, so choose new ones on the map.
 
 **New in 1.1.4 – touch and the remote's knobs:** tap what you see – the tabs open their page; on PLAY, a tap on the mood steps to the next one, the scenes A–H queue that scene and PLAY / STOP starts it. The knobs report where they stand (vibe_led_ring, SDK 29), so on the VIBE's iPad page the knobs and rings turn along with the values. Built with the current VIBE FM SDK.
 

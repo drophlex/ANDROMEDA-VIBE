@@ -24,7 +24,7 @@ int strcmp(const char *a, const char *b);
 
 VIBE_PARALLEL_AUDIO
 
-#define VERSION "1.1.1"
+#define VERSION "2.0"
 /* the original ANDROMEDA palette (the web version, the plug-in, the FM-1): night ink, umber panels, starlight, amber */
 #define C_BG     0x0D0B0A
 #define C_NIGHT  0x141110
@@ -58,6 +58,7 @@ static const char *const CH_KEY[] = { "RAW", "SNAP", "SHIFT" };
 static const char *const CH_SCENE[] = { "A", "B", "C", "D", "E", "F", "G", "H" };
 static const char *const CH_TAPE[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12" };
 static const char *const CH_DIV[] = { "1/32", "1/16", "3/32", "1/12", "1/8", "3/16", "1/4", "3/8" };
+static const char *const CH_TUNE[] = { "PIANO", "PURE", "SEVENTH", "ISLANDS", "OLD PIANO", "DUST", "NARROW" };
 static const char *CH_MOOD[16], *CH_FX[16];
 static const char *const MIX_NAMES[16] = { "Drums Level", "Bass Level", "Pad Level", "Voice Level", "Bells Level", "Lead Level", "Texture Level", "Input Level",
   "Drums Mute", "Bass Mute", "Pad Mute", "Voice Mute", "Bells Mute", "Lead Mute", "Texture Mute", "Input Mute" };
@@ -90,7 +91,7 @@ static void params_build(void)
     GR[i] = grp(i);
   }
   PL[P_ST_MODE].choices = CH_TAPE; PL[P_FX_TYPE].choices = CH_FX; PL[P_SCENE].choices = CH_SCENE; PL[P_MOOD].choices = CH_MOOD;
-  PL[P_ST_DIV].choices = CH_DIV; PL[P_TRACK].choices = TRK; PL[P_KEYMODE].choices = CH_KEY;
+  PL[P_ST_DIV].choices = CH_DIV; PL[P_TRACK].choices = TRK; PL[P_KEYMODE].choices = CH_KEY; PL[P_TUNING].choices = CH_TUNE;
   static const vibe_param X[3] = {
     { "midi_out", "MIDI Out", 0, 2, 1, "", 3, CH_MIDI },
     { "audio_in", "Audio In", 0, 1, 0, "", 2, CH_ONOFF },
@@ -372,6 +373,8 @@ void vibe_on_init(float sample_rate)
   vibe_param_help(P_HAZE, "A soft veil over the master: tape saturation and a gentle low-pass");
   vibe_param_help(P_BLOOM, "How far every part opens into the Space Tape and the Cosmos");
   vibe_param_help(P_GRAVITY, "Weight: the low end and the master's glue");
+  vibe_param_help(P_TUNING, "How the twelve notes are tuned: from the piano's to pure chords, five wide steps or an old piano");
+  vibe_editor_control(P_TUNING, VIBE_CTL_MENU);
   vibe_param_help(P_AUTO, "The MUSE: the music keeps writing itself from YOUR pattern, in key and in time");
   vibe_param_help(X_INPUT, "IN 1 / IN 2 into the INPUT part: its filter, the tape and the hall (browser: asks for the microphone)");
   vibe_param_help(X_MIDIOUT, "Every part on its own channel (drums ch 10, bass 1, pad 2, voice 3, bells 4, lead 5) or all on channel 1");
@@ -789,6 +792,48 @@ static void draw_knobs(void)                 /* the FM-1's cards: a small name, 
     vg_round(x + 3, 286, 74, 30, 8, lit ? C_GOLD : C_BTN); if (!lit) vg_frame(x + 3, 286, 74, 30, 1, C_LINE2);
     vg_text(SOFT[page][f], x + 40, 293, VG_BOLD, lit ? C_BG : C_TXT, VG_CENTER); }
 }
+/* ---------------------------------------------------------------------------------------------- the map of sounds
+   sixty sounds as stars: dark on the left, light on the right, struck below, standing above; the five parts are the
+   constellation (the same positions as the web page and the plug-in, tools/sky in ANDROMEDA) */
+static const float SKYP[60][2] = {{ 0.349f, 0.302f }, { 0.468f, 0.472f }, { 0.385f, 0.205f }, { 0.370f, 0.375f }, { 0.498f, 0.205f }, { 0.287f, 0.259f }, { 0.331f, 0.162f }, { 0.436f, 0.394f }, { 0.269f, 0.477f }, { 0.245f, 0.120f }, { 0.602f, 0.206f }, { 0.576f, 0.163f }, { 0.646f, 0.266f }, { 0.446f, 0.248f }, { 0.543f, 0.263f }, { 0.507f, 0.120f }, { 0.719f, 0.250f }, { 0.747f, 0.412f }, { 0.775f, 0.207f }, { 0.799f, 0.332f }, { 0.855f, 0.370f }, { 0.686f, 0.121f }, { 0.663f, 0.163f }, { 0.868f, 0.255f }, { 0.715f, 0.781f }, { 0.625f, 0.873f }, { 0.547f, 0.605f }, { 0.825f, 0.653f }, { 0.684f, 0.915f }, { 0.603f, 0.649f }, { 0.636f, 0.791f }, { 0.758f, 0.837f }, { 0.762f, 0.697f }, { 0.803f, 0.771f }, { 0.169f, 0.255f }, { 0.045f, 0.195f }, { 0.231f, 0.212f }, { 0.104f, 0.392f }, { 0.150f, 0.328f }, { 0.090f, 0.130f }, { 0.961f, 0.659f }, { 0.851f, 0.524f }, { 0.898f, 0.463f }, { 0.864f, 0.728f }, { 0.926f, 0.413f }, { 0.919f, 0.583f }, { 0.127f, 0.762f }, { 0.061f, 0.807f }, { 0.074f, 0.657f }, { 0.046f, 0.897f }, { 0.168f, 0.698f }, { 0.116f, 0.587f }, { 0.256f, 0.704f }, { 0.510f, 0.723f }, { 0.348f, 0.884f }, { 0.398f, 0.626f }, { 0.271f, 0.871f }, { 0.455f, 0.769f }, { 0.359f, 0.699f }, { 0.433f, 0.855f } };
+static const struct { const char *n; float x, y; } FAMS[8] = { { "Warm", 0.358f, 0.063f }, { "Voices", 0.568f, 0.063f }, { "Glass", 0.757f, 0.063f }, { "Struck", 0.690f, 0.547f }, { "Metal", 0.125f, 0.072f }, { "Clouds", 0.896f, 0.312f }, { "Ground", 0.093f, 0.529f }, { "Alone", 0.372f, 0.568f } };
+static int map_on = 1, map_hov = -1, map_note = -1, map_tr;
+static const int CONST5[5] = { 2, 3, 4, 5, 1 };
+static void sky_map(int x0, int y0, int w, int h, int big)
+{
+  const uint32_t pap = big ? 0xD3D8D5 : C_PANEL, ink = big ? 0x16191B : C_TXT, dim = big ? 0x5C6668 : C_DIM, ln = big ? 0xB4BCB9 : C_LINE, ru = big ? 0xB0350C : C_GOLD;
+  const float *t = andro_tele(); int own[5], n = andro_preset_count(); if (n > 60) n = 60;
+  if (big) vg_rect(x0, y0, w, h, pap); else vg_round(x0, y0, w, h, 8, pap);
+  if (big) { for (int i = 1; i < 8; i++) { vg_line((float)(x0 + w * i / 8), (float)y0, (float)(x0 + w * i / 8 + (i - 4) * 8), (float)(y0 + h), 1, ln); vg_rect(x0, y0 + h * i / 8, w, 1, ln); }
+    for (int i = 0; i <= 50; i++) { int l = i % 5 ? 4 : 8; vg_rect(x0 + (w - 1) * i / 50, y0, 1, l, ink); vg_rect(x0 + (w - 1) * i / 50, y0 + h - l, 1, l, ink); }
+    vg_frame(x0, y0, w, h, 1, ink);
+    for (int i = 0; i < 8; i++) vg_text(FAMS[i].n, x0 + (int)(FAMS[i].x * w), y0 + (int)(FAMS[i].y * h) - 10, VG_BIG, 0x7C8688, VG_CENTER);
+    vg_text("dark", x0 + 12, y0 + h / 2 - 8, VG_SMALL, dim, VG_LEFT); vg_text("light", x0 + w - 12, y0 + h / 2 - 8, VG_SMALL, dim, VG_RIGHT);
+    vg_text("struck", x0 + w / 2, y0 + h - 24, VG_SMALL, dim, VG_CENTER); }
+#define MX(i) (x0 + SKYP[i][0] * w)
+#define MY(i) (y0 + SKYP[i][1] * h)
+  for (int k = 0; k < 5; k++) { own[k] = andro_preset_of(CONST5[k]); if (own[k] < 0 || own[k] >= n) own[k] = 0; }
+  for (int k = 0; k < 4; k++) if (own[k] != own[k + 1]) vg_line(MX(own[k]), MY(own[k]), MX(own[k + 1]), MY(own[k + 1]), big ? 2.0f : 1.2f, ru);
+  for (int i = 0; i < n; i++) vg_circle(MX(i), MY(i), big ? 2.6f + (float)((i * 7) % 5) * 0.4f : 1.3f, ink);
+  for (int k = 0; k < 5; k++) { int tr = CONST5[k], s = tr == track(); float cx = MX(own[k]), cy = MY(own[k]), lv = vd_clamp(t[24 + tr] * 2, 0, 1);
+    vg_circle(cx, cy, (big ? 12.0f : 5.0f) + lv * (big ? 9 : 3), ru); vg_circle(cx, cy, (big ? 10.0f : 3.8f) + lv * (big ? 8 : 2.6f), pap); vg_circle(cx, cy, s ? (big ? 7.0f : 3.0f) : (big ? 4.5f : 2.0f), ru); }
+  if (!big) return;
+  for (int k = 0; k < 5; k++) { int dup = 0; for (int j = 0; j < k; j++) if (own[j] == own[k]) dup++; int cx = (int)MX(own[k]), cy = (int)MY(own[k]), r = cx > x0 + w - 130; const char *nm = andro_preset_name(own[k]);
+    int tw = vg_text_width(nm, VG_BOLD); if (!dup) { vg_rect(r ? cx - 19 - tw : cx + 16, cy - 13, tw + 4, 17, pap); vg_text(nm, r ? cx - 17 : cx + 18, cy - 13, VG_BOLD, ink, r ? VG_RIGHT : VG_LEFT); }
+    vg_text(TRK[CONST5[k]], r ? cx - 17 : cx + 18, cy + 3 + dup * 14, VG_SMALL, ru, r ? VG_RIGHT : VG_LEFT); }
+}
+static void map_pick(int px, int py, int x0, int y0, int w, int h, int down)   /* touch a star: the part takes its sound; on a part's own star the part is chosen */
+{
+  int n = andro_preset_count(), b = -1; float bd = 1e9f; if (n > 60) n = 60;
+  for (int i = 0; i < n; i++) { float dx = MX(i) - px, dy = MY(i) - py, d = dx * dx + dy * dy; if (d < bd) { bd = d; b = i; } }
+  if (b < 0 || (down && bd > 40 * 40)) return;
+  if (down) { map_hov = -1; for (int k = 0; k < 5; k++) if (andro_preset_of(CONST5[k]) == b) { setv(P_TRACK, CONST5[k] / 7.0f); map_hov = b; return; }
+    if (andro_track_kind(track()) != 1) setv(P_TRACK, 2 / 7.0f); }
+  int tr = track(); if (b == map_hov || andro_track_kind(tr) != 1) return;
+  map_hov = b; cmd2(C_PRESET, tr, b); mark_save();
+  if (!a_playing) { if (map_note >= 0) cmd3(C_NOTE, map_tr, map_note, 0); map_tr = tr; map_note = andro_scale_degree_to_midi(tr, 0, 0); cmd3(C_NOTE, tr, map_note, 92); }
+}
+static void map_up(void) { if (map_note >= 0) cmd3(C_NOTE, map_tr, map_note, 0); map_note = -1; map_hov = -1; }
 static void draw_main(uint16_t *fb)          /* y 62..178: what the page is about */
 {
   const float *t = andro_tele(); char b[64], n[16]; int tr = track(), cs = andro_cur_scene();
@@ -798,10 +843,7 @@ static void draw_main(uint16_t *fb)          /* y 62..178: what the page is abou
     int k = andro_track_kind(tr);
     vg_text(TRK[tr], 16, 64, VG_BOLD, TRK_COL[tr], VG_LEFT);
     if (k == 1) { text_es(andro_patch_name(tr), 16, 82, VG_BIG, C_TXT, VG_LEFT); vg_text(andro_preset_cat(andro_preset_of(tr)), 16, 110, VG_SMALL, C_DIM, VG_LEFT);
-      float pts[32]; int np = crv_env("", "", pts, 32);
-      vg_round(252, 62, 220, 114, 8, C_PANEL);
-      for (int i = 1; i < np; i++) vg_line(262 + (i - 1) * 6.4f, 166 - pts[i - 1] * 84, 262 + i * 6.4f, 166 - pts[i] * 84, 2, C_GOLD);
-      vg_text("ENVELOPE", 462, 66, VG_SMALL, C_DIM, VG_RIGHT); }
+sky_map(252, 62, 220, 114, 0); }
     else if (k == 0) { strcpy(b, "KIT  "); cat(b, andro_kit_name(andro_kit())); vg_text(b, 16, 84, VG_BIG, C_TXT, VG_LEFT); vg_text("B or SOUND < > chooses the kit", 16, 114, VG_SMALL, C_DIM, VG_LEFT); }
     else if (k == 2) { strcpy(b, andro_tex_name(andro_tex())); vg_text(b, 16, 84, VG_BIG, C_TXT, VG_LEFT); vg_text("B or SOUND < > chooses the texture", 16, 114, VG_SMALL, C_DIM, VG_LEFT); }
     else { vg_text("IN 1 / IN 2", 16, 84, VG_BIG, C_TXT, VG_LEFT); vg_text(in_on ? "listening - FX page: INPUT" : "off - switch it on: FX page, F6 INPUT", 16, 114, VG_SMALL, in_on ? C_SKY : C_DIM, VG_LEFT); }
@@ -882,7 +924,7 @@ static void draw_about(uint16_t *fb)
   draw_vision(fb, 480, 170, 14, 140, 0);
   vg_text("A N D R O M E D A", 240, 162, VG_BIG, C_GOLD, VG_CENTER);
   vg_text("AN AMBIENT INSTRUMENT  -  VERSION " VERSION "  -  BUILT WITH THE VIBE FM SDK", 240, 190, VG_SMALL, C_DIM, VG_CENTER);
-  text_es("DARK FUNK DURCAL DESIGN  -  CREATED AT POLARIS SOUND LAB  -  M\xC3\x89RIDA, YUCAT\xC3\x81N, M\xC3\x89XICO", 240, 212, VG_SMALL, C_TXT, VG_CENTER);
+  text_es("DARK FUNK DURCAL DESIGN  -  POLARIS SOUND LAB  -  YUCAT\xC3\x81N, M\xC3\x89XICO", 240, 212, VG_SMALL, C_TXT, VG_CENTER);
   vg_text("Instagram @polaris.sound.lab  -  YouTube PolarisSoundLab", 240, 234, VG_SMALL, C_SKY, VG_CENTER);
   vg_round(110, 256, 260, 30, 15, C_GOLD);
   vg_text("DONATE  -  PayPal: drophlex@gmail.com", 240, 263, VG_BOLD, C_BG, VG_CENTER);
@@ -949,8 +991,8 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   vg_clear(C_BG);
   /* the skybox */
   vg_round(SKX - 2, SKY_ - 2, SKS + 4, SKS + 4, 16, C_LINE);
-  draw_vision(fb, w, SKX, SKY_, SKS, 1);
-  { const vpal_t *P = vision_pal_dark() ? &PAL_RUST : &PAL_FOG; uint32_t ink = vg_mix(P->bg0, P->ink, 0.8f), acc = P->acc;
+  if (map_on) sky_map(SKX, SKY_, SKS, SKS, 1);
+  else { draw_vision(fb, w, SKX, SKY_, SKS, 1); const vpal_t *P = vision_pal_dark() ? &PAL_RUST : &PAL_FOG; uint32_t ink = vg_mix(P->bg0, P->ink, 0.8f), acc = P->acc;
     strcpy(b, "SCENE "); vg_text(b, SKX + 18, SKY_ + 14, VG_BOLD, ink, VG_LEFT); vg_text(CH_SCENE[cs], SKX + 18 + vg_text_width(b, VG_BOLD), SKY_ + 14, VG_BOLD, acc, VG_LEFT);
     vg_text(andro_mood_name(andro_mood()), SKX + SKS / 2, SKY_ + 14, VG_BOLD, ink, VG_CENTER);
     vg_itoa((int)t[2] + 1, n); vg_text(n, SKX + SKS - 18, SKY_ + 14, VG_BOLD, acc, VG_RIGHT); vg_text("BAR ", SKX + SKS - 18 - vg_text_width(n, VG_BOLD), SKY_ + 14, VG_BOLD, ink, VG_RIGHT);
@@ -966,7 +1008,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   vg_round(838, 16, 106, 30, 9, a_playing ? C_GOLD : C_BTN); vg_frame(838, 16, 106, 30, 1, a_playing ? C_GOLD : C_LINE2);
   vg_text(a_playing ? "STOP" : "PLAY", 891, 22, VG_BOLD, a_playing ? C_BG : C_TXT, VG_CENTER);
   vg_ftoa(t[1], 0, n); strcpy(b, n); cat(b, a_host ? " BPM DAW" : " BPM"); vg_text(b, 828, 22, VG_BOLD, C_TXT2, VG_RIGHT);
-  vg_text("PICK A MOOD", x, 72, VG_BOLD, C_GOLD, VG_LEFT); vg_rect(x + 96, 80, 404 - 96, 1, C_LINE2);
+  vg_text("PICK A MOOD", x, 72, VG_BOLD, C_GOLD, VG_LEFT); vg_round(x + 254, 64, 150, 24, 7, C_BTN); vg_frame(x + 254, 64, 150, 24, 1, C_LINE2); vg_text(map_on ? "SHOW THE VISION" : "SHOW THE SOUNDS", x + 329, 68, VG_SMALL, C_TXT, VG_CENTER);
   for (int mo = 0; mo < andro_nmoods(); mo++) { int bx = x + (mo % 4) * 102, by = 92 + (mo / 4) * 46, on = mo == andro_mood();
     vg_round(bx, by, 98, 42, 9, on ? 0x3A2A1C : C_PANEL); vg_frame(bx, by, 98, 42, 1, on ? C_GOLD : C_LINE);
     vg_text(andro_mood_name(mo), bx + 8, by + 5, VG_BOLD, on ? C_TXT : C_TXT, VG_LEFT);
@@ -995,9 +1037,11 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
 static void stage_event(const vibe_event *e)
 {
   int x = VIBE_STAGE_X(e), y = VIBE_STAGE_Y(e);
-  if (e->id == VIBE_STAGE_UP) { if (stage_drag == 11) cmd2(C_PERF, PERF_STOP, 0); if (stage_drag == 15) cmd2(C_PERF, PERF_ECLIPSE, 0); stage_drag = -1; return; }
+  if (e->id == VIBE_STAGE_UP) { if (stage_drag == 11) cmd2(C_PERF, PERF_STOP, 0); if (stage_drag == 15) cmd2(C_PERF, PERF_ECLIPSE, 0); if (stage_drag == 20) map_up(); stage_drag = -1; return; }
   if (e->id == VIBE_STAGE_WHEEL) { if (x >= SKX && x < SKX + SKS && y >= SKY_ && y < SKY_ + SKS) setv(P_DRIFT, rep[P_DRIFT] + e->value * 0.02f); return; }
   if (e->id == VIBE_STAGE_DOWN) {
+    if (x >= RPX + 254 && x < RPX + 404 && y >= 62 && y < 90) { map_on = !map_on; return; }
+    if (map_on && x >= SKX && x < SKX + SKS && y >= SKY_ && y < SKY_ + SKS) { stage_drag = 20; map_pick(x, y, SKX, SKY_, SKS, SKS, 1); return; }
     if (x >= 838 && x < 944 && y >= 16 && y < 46) { play_toggle(); return; }
     for (int mo = 0; mo < andro_nmoods(); mo++) { int bx = RPX + (mo % 4) * 102, by = 92 + (mo / 4) * 46; if (x >= bx && x < bx + 98 && y >= by && y < by + 42) { setv(P_MOOD, (float)mo / (float)(andro_nmoods() - 1)); return; } }
     if (y >= 280 && y < 314) { if (x >= RPX && x < RPX + 196) cmd2(C_PERF, PERF_ALIGN, 1); else if (x >= RPX + 208 && x < RPX + 404) cmd2(C_PERF, PERF_ALIGN_SONG, 1); mark_save(); return; }
@@ -1007,5 +1051,6 @@ static void stage_event(const vibe_event *e)
       static const int PK[8] = { PERF_FREEZE, PERF_STOP, PERF_SPIN, PERF_FILL, PERF_NOVA, PERF_ECLIPSE, -1, PERF_ALIGN };
       if (k == 6) togglev(P_AUTO); else { cmd2(C_PERF, PK[k], 1); if (k == 1 || k == 5) stage_drag = 10 + k; } return; } }
   }
+  if (e->id == VIBE_STAGE_MOVE && stage_drag == 20) { map_pick(x, y, SKX, SKY_, SKS, SKS, 0); return; }
   if ((e->id == VIBE_STAGE_DOWN || e->id == VIBE_STAGE_MOVE) && stage_drag == 1) { setv(P_FX_X, vd_clamp((x - RPX - 222) / 182.0f, 0, 1)); setv(P_FX_Y, vd_clamp(1 - (y - 370) / 82.0f, 0, 1)); }
 }

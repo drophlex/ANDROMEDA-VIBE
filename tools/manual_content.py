@@ -11,7 +11,7 @@ def build(T, shot, table):
     P = []
     P.append(('cover', f'''
 <div><h1>ANDROMEDA</h1><div class="tag">{T('an ambient instrument for VIBE FM', 'un instrumento ambient para VIBE FM')}</div>
-<div class="ed">{T('Vibe edition · manual', 'edición Vibe · manual')} · v1.1.4</div></div>
+<div class="ed">{T('Vibe edition · manual', 'edición Vibe · manual')} · v2.0</div></div>
 {shot('stage')}
 <div class="credit"><b>DARK FUNK DURCAL DESIGN · {T('CREATED AT', 'CREADO EN')} POLARIS SOUND LAB</b><br>Yucatán, México<br>
 Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
@@ -46,7 +46,7 @@ Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
  ['Pads 1–8', T('scenes A–H, switched on the bar · SHIFT + pad: copy this scene there', 'escenas A–H, cambian en el compás · SHIFT + pad: copia esta escena ahí')],
  ['Pads 9–16', T('FREEZE · tape STOP (held) · SPIN · FILL · NOVA · ECLIPSE (held) · spring KICK · FX on', 'FREEZE · STOP de cinta (sostenido) · SPIN · FILL · NOVA · ECLIPSE (sostenido) · KICK · FX')],
  ['A', T('the part: DRUMS, BASS, PAD, VOICE, BELLS, LEAD, TEXTURE, INPUT · SHIFT + A: the mood · SEQ: A the step, B its note, SHIFT + A the part, ENTER on / off – no pads needed', 'la parte · SHIFT + A: el mood · SEQ: A el paso, B su nota, SHIFT + A la parte, ENTER on / off – sin necesidad de pads')],
- ['B', T('its sound: 53 presets, 7 drum kits, 7 textures · SHIFT + B: tempo', 'su sonido: 53 presets, 7 kits, 7 texturas · SHIFT + B: tempo')],
+ ['B', T('its sound: 60 sounds, 7 drum kits, 7 textures · SHIFT + B: tempo', 'su sonido: 60 sonidos, 7 kits, 7 texturas · SHIFT + B: tempo')],
  ['DATA', T('the scene (queued for the next bar) · ENTER: ALIGN a new scene', 'la escena (en el siguiente compás) · ENTER: ALIGN una escena nueva')],
  [T('Encoders 1–4', 'Perillas 1–4'), T('the four values on the screen · SHIFT: the second row', 'los cuatro valores en pantalla · SHIFT: la segunda fila')],
  ['F1–F6', T('the page’s actions, written above them', 'las acciones de la página, escritas encima')],
@@ -57,6 +57,9 @@ Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
  [T('ENTER held', 'ENTER sostenido'), T('FOCUS: walk every control with DATA', 'FOCUS: recorre cada control con DATA')],
 ])}
 {shot('help', T('HOME shows this on the device.', 'HOME lo muestra en el aparato.'), half=True)}
+<h3>{T('The map of sounds (the stage)', 'El mapa de sonidos (el stage)')}</h3>
+<p>{T('Sixty stars, sixty sounds: dark on the left, light on the right, struck below, standing above. The red constellation is your five parts. Touch a red star to choose that part, drag it to another star and the part takes that sound while the music plays. SHOW THE VISION switches to the figures.', 'Sesenta estrellas, sesenta sonidos: oscuro a la izquierda, claro a la derecha, golpeado abajo, sostenido arriba. La constelación roja son tus cinco partes. Toca una estrella roja para elegir esa parte, arrástrala a otra y la parte toma ese sonido mientras suena la música. SHOW THE VISION cambia a las figuras.')}</p>
+<p>{T('Tuning (the Editor, VOICE): the usual piano, pure chords that stand still, sweet sevenths, five wide steps, an old piano, dust, narrow octaves.', 'Tuning (el Editor, VOICE): el piano de siempre, acordes puros que se quedan quietos, séptimas dulces, cinco pasos anchos, un piano viejo, polvo, octavas angostas.')}</p>
 '''))
     P.append(('', f'''
 <h2><span class="n">3</span>SPACE TAPE</h2>
@@ -98,7 +101,7 @@ Instagram @polaris.sound.lab · YouTube PolarisSoundLab · {REPO}<br><br>
 ])}
 <div class="tip">{T('AUTO writes from what you wrote here: your intervals, your rhythms. Write a few notes in BELLS or LEAD, turn AUTO on, and listen to them grow.', 'AUTO escribe a partir de lo que escribiste aquí: tus intervalos, tus ritmos. Escribe unas notas en BELLS o LEAD, enciende AUTO y escúchalas crecer.')}</div>
 <h3>{T('In your DAW', 'En tu DAW')}</h3>
-<p>{T('Every value is automatable (76 parameters + the mixer). The Editor shows them on cards, with ALIGN, SONG, FREEZE and SPIN buttons. The stage (plug-in, browser) has the sky, the tape, the XY pad, the scenes and the moods – click anything.', 'Cada valor se puede automatizar (76 parámetros + el mezclador). El Editor los muestra en tarjetas, con botones ALIGN, SONG, FREEZE y SPIN. El stage (plug-in, navegador) tiene el cielo, la cinta, el pad XY, las escenas y los moods – haz clic en todo.')}</p>
+<p>{T('Every value is automatable (77 parameters + the mixer). The Editor shows them on cards, with ALIGN, SONG, FREEZE and SPIN buttons. The stage (plug-in, browser) has the map of sounds, the XY pad, the scenes and the moods: click anything.', 'Cada valor se puede automatizar (77 parámetros + el mezclador). El Editor los muestra en tarjetas, con botones ALIGN, SONG, FREEZE y SPIN. El stage (plug-in, navegador) tiene el mapa de sonidos, el pad XY, las escenas y los moods: haz clic en todo.')}</p>
 '''))
     P.append(('', f'''
 <h2><span class="n">6</span>{T('Credits', 'Créditos')}</h2>

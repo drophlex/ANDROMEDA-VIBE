@@ -25,6 +25,8 @@ inline float exp2f_(float x) {
   union { float f; int32_t i; } u; u.i = (int32_t)(fi + 127.f) << 23; return p * u.f;
 }
 inline float expf_(float x) { return exp2f_(x * 1.4426950f); }
+// 1 - e^-x, also right when x is tiny (long decays, slow smoothers): exp2f_ alone is only good to 1e-5
+inline float onem(float x) { return x < 0.03f ? x * (1.f - x * (0.5f - x * 0.1666667f)) : 1.f - expf_(-x); }
 inline float log2f_(float x) {
   if (x <= 0.f) return -126.f;
   union { float f; int32_t i; } u{x}; float e = (float)(((u.i >> 23) & 255) - 127); u.i = (u.i & 0x007FFFFF) | 0x3F800000; float m = u.f;
@@ -49,7 +51,7 @@ struct Rng { uint32_t s = 22222; float next() { s ^= s << 13; s ^= s >> 17; s ^=
   int range(int a, int b) { return a + (int)(uni() * (b - a + 1 - 1e-4f)); } bool chance(float p) { return uni() < p; } };
 
 // one-pole smoother for every control (no zipper, no jumps)
-struct Smooth { float v = 0, t = 0, k = 0.002f; void set(float x) { t = x; } void snap(float x) { v = t = x; } void time(float sec, float sr) { k = 1.f - expf_(-1.f / maxf(1.f, sec * sr)); } inline float tick() { v += (t - v) * k; return v; } };
+struct Smooth { float v = 0, t = 0, k = 0.002f; void set(float x) { t = x; } void snap(float x) { v = t = x; } void time(float sec, float sr) { k = onem(1.f / maxf(1.f, sec * sr)); } inline float tick() { v += (t - v) * k; return v; } };
 
 // TPT state variable filter (Zavalishin): stable under fast modulation
 struct SVF {
@@ -62,7 +64,7 @@ struct SVF {
   inline float hp(float x) { float l, b, h; tick(x, l, b, h); return h; }
   void reset() { ic1 = ic2 = 0; }
 };
-struct OnePole { float z = 0, a = 0; void setLP(float fc, float sr) { a = 1.f - expf_(-TAU * clampf(fc, 1.f, sr * 0.49f) / sr); } inline float lp(float x) { z += (x - z) * a; return z; } inline float hp(float x) { return x - lp(x); } };
+struct OnePole { float z = 0, a = 0; void setLP(float fc, float sr) { a = onem(TAU * clampf(fc, 1.f, sr * 0.49f) / sr); } inline float lp(float x) { z += (x - z) * a; return z; } inline float hp(float x) { return x - lp(x); } };
 struct DCBlock { float x1 = 0, y1 = 0; inline float tick(float x) { float y = x - x1 + 0.995f * y1; x1 = x; y1 = y; return y; } };
 
 // shelving EQ (bilinear one-pole shelves, cheap and smooth)
@@ -71,7 +73,7 @@ struct Shelf { OnePole lp; float g = 1; bool low = true; void set(bool isLow, fl
 
 // Moog-style ladder (4 cascaded one-poles with tanh feedback)
 struct Ladder { float s[4] = {0, 0, 0, 0}, g = 0, res = 0;
-  void set(float fc, float r, float sr) { g = 1.f - expf_(-TAU * clampf(fc, 20.f, sr * 0.45f) / sr); res = clampf(r, 0.f, 1.f) * 3.9f; }
+  void set(float fc, float r, float sr) { g = onem(TAU * clampf(fc, 20.f, sr * 0.45f) / sr); res = clampf(r, 0.f, 1.f) * 3.9f; }
   inline float tick(float x) { float in = tanhf_(x - res * s[3]); s[0] += g * (in - s[0]); s[1] += g * (s[0] - s[1]); s[2] += g * (s[1] - s[2]); s[3] += g * (s[2] - s[3]); return s[3] * (1.f + res * 0.25f); } };
 
 // fixed-size delay line with fractional (hermite) read
@@ -105,11 +107,12 @@ struct Osc { float ph = 0, tri = 0;
 // ADSR with exponential segments and a click-free fast release (for voice stealing)
 struct Env {
   enum { IDLE, ATT, DEC, SUS, REL, FAST } st = IDLE; float v = 0, a = 0.01f, d = 0.1f, s = 0.7f, r = 0.3f, ka, kd, kr, kf, sr = 48000;
-  void setSR(float x) { sr = x; kf = 1.f - expf_(-1.f / (0.004f * sr)); }
-  void set(float A, float D, float S, float R) { a = maxf(A, 0.002f); d = D; s = S; r = maxf(R, 0.005f); ka = 1.f / (a * sr); kd = 1.f - expf_(-1.f / (maxf(d, 0.001f) * 0.3f * sr)); kr = 1.f - expf_(-1.f / (r * 0.3f * sr)); }
-  void on() { st = ATT; } void off() { if (st != IDLE && st != FAST) st = REL; } void kill() { if (st != IDLE) st = FAST; }
+  void setSR(float x) { sr = x; kf = onem(1.f / (0.004f * sr)); }
+  void set(float A, float D, float S, float R) { a = maxf(A, 0.002f); d = D; s = S; r = maxf(R, 0.005f); ka = 1.f / (a * sr); kd = onem(1.f / (maxf(d, 0.001f) * 0.3f * sr)); kr = onem(1.f / (r * 0.3f * sr)); }
+  static float swell(float x) { return x * x * (3.f - 2.f * x); }   // attacks open like a breath, not like a ramp
+  void on() { st = ATT; } void off() { if (st != IDLE && st != FAST) { if (st == ATT) v = swell(v); st = REL; } } void kill() { if (st != IDLE) { if (st == ATT) v = swell(v); st = FAST; } }
   inline float tick() { switch (st) {
-      case ATT: v += ka * 1.02f; if (v >= 1.f) { v = 1.f; st = DEC; } break;
+      case ATT: v += ka * 1.02f; if (v >= 1.f) { v = 1.f; st = DEC; } else return swell(v); break;
       case DEC: v += (s - v) * kd; if (absf(v - s) < 1e-4f) st = SUS; break;
       case SUS: v = s; break;
       case REL: v -= v * kr; if (v < 1e-5f) { v = 0; st = IDLE; } break;
